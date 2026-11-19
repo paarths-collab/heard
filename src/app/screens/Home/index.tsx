@@ -1,3 +1,129 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { TileSection, type Choice } from "../../components/TileSection";
+import { StatePanel } from "../../components/StatePanel";
+import { phraseChoices } from "../../components/phraseChoices";
+import { usePhrases } from "../../components/usePhrases";
+import { AppLayout } from "../../layout/AppLayout";
+import {
+  usePhrasePlayback,
+  usePlaybackDisplay,
+} from "../../layout/phrasePlayback";
+import { useInputMethod } from "../../layout/useInputMethod";
+import { RepliesSlot } from "./replies/RepliesSlot";
+
+const sections = [
+  { id: "replies", label: "Replies" },
+  { id: "essentials", label: "Essentials" },
+  { id: "actions", label: "Actions" },
+  { id: "speech", label: "Speech controls" },
+];
+
 export default function Home() {
-  return <h1>Home</h1>;
+  const method = useInputMethod();
+  const compact = method === "gaze";
+  const navigate = useNavigate();
+  const { phrases, error, retry } = usePhrases();
+  const playback = usePhrasePlayback();
+  const { lastCompleted } = usePlaybackDisplay();
+  const [panel, setPanel] = useState("sections");
+  const visible = (id: string) => method && (!compact || panel === id);
+  const sectionProps = {
+    method,
+    back: compact
+      ? {
+          id: "back",
+          label: "Sections",
+          onActivate: () => setPanel("sections"),
+        }
+      : undefined,
+  };
+  const pinned = phrases.filter((phrase) => phrase.pinned).slice(0, 4);
+  const actions: Choice[] = [
+    {
+      id: "keyboard",
+      label: "Keyboard",
+      onActivate: () => navigate("/keyboard"),
+    },
+    {
+      id: "library",
+      label: "Phrase Library",
+      onActivate: () => navigate("/phrases"),
+    },
+    {
+      id: "listening",
+      label: "Listening",
+      detail: "Unavailable",
+      disabled: true,
+      onActivate: () => {},
+    },
+    {
+      id: "settings",
+      label: "Settings",
+      onActivate: () => navigate("/settings"),
+    },
+  ];
+  return (
+    <AppLayout method={method} title="Home">
+      {compact && panel === "sections" && (
+        <TileSection
+          id="home-sections"
+          label="Choose a section"
+          method={method}
+          choices={sections.map((section) => ({
+            ...section,
+            onActivate: () => setPanel(section.id),
+          }))}
+        />
+      )}
+      {visible("replies") && <RepliesSlot {...sectionProps} />}
+      {visible("essentials") && (
+        <TileSection
+          id="essentials"
+          label="Essentials"
+          choices={phraseChoices(pinned, playback.select)}
+          {...sectionProps}
+        >
+          {error &&
+            (pinned.length === 0 ? (
+              <StatePanel
+                state="error"
+                message="Could not load saved phrases."
+                sectionId="essentials"
+                onRetry={retry}
+              />
+            ) : (
+              <p role="status">Phrase updates are unavailable.</p>
+            ))}
+          {!error && !pinned.length && (
+            <StatePanel state="ready" message="No pinned phrases" />
+          )}
+        </TileSection>
+      )}
+      {visible("actions") && (
+        <TileSection
+          id="actions"
+          label="Actions"
+          choices={actions}
+          {...sectionProps}
+        />
+      )}
+      {visible("speech") && (
+        <TileSection
+          id="speech"
+          label="Speech controls"
+          {...sectionProps}
+          choices={[
+            { id: "stop", label: "Stop", onActivate: playback.stop },
+            {
+              id: "repeat",
+              label: "Repeat last",
+              disabled: !lastCompleted,
+              onActivate: playback.repeat,
+            },
+          ]}
+        />
+      )}
+    </AppLayout>
+  );
 }

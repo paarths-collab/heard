@@ -5,10 +5,10 @@ import {
   type PropsWithChildren,
 } from "react";
 import type { Services } from "../../contracts";
+import { BrowserSpeechService } from "../../communication/speech";
 import {
   FakeAIService,
   FakeSelectionController,
-  FakeSpeechService,
   InMemoryConversationStore,
   InMemoryEvaluationRepo,
   InMemoryPhraseRepo,
@@ -21,10 +21,10 @@ import {
  * Builds the app's services. Each line is a fake until its ticket swaps in
  * the real implementation with a one-line edit.
  */
-export function createDefaultServices(): Services {
-  return {
+export function createDefaultServices(overrides?: Partial<Services>): Services {
+  const services: Services = {
     ai: new FakeAIService(),
-    speech: new FakeSpeechService(),
+    speech: new BrowserSpeechService(() => services),
     phrases: new InMemoryPhraseRepo(),
     preferences: new InMemoryPreferencesRepo(),
     selectedResponses: new InMemorySelectedResponsesRepo(),
@@ -32,7 +32,9 @@ export function createDefaultServices(): Services {
     conversation: new InMemoryConversationStore(),
     events: new SimpleEventBus(),
     selection: new FakeSelectionController(),
+    ...overrides,
   };
+  return services;
 }
 
 /** Context holding the services; prefer {@link useServices}. `null` outside a provider. */
@@ -49,10 +51,7 @@ export function ServicesProvider({
   services,
   children,
 }: PropsWithChildren<ServicesProviderProps>) {
-  const [value] = useState<Services>(() => ({
-    ...createDefaultServices(),
-    ...services,
-  }));
+  const [value] = useState<Services>(() => createDefaultServices(services));
   return (
     <ServicesContext.Provider value={value}>
       {children}

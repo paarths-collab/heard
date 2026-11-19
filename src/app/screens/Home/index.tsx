@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { TileSection, type Choice } from "../../components/TileSection";
 import { StatePanel } from "../../components/StatePanel";
@@ -29,6 +29,12 @@ export default function Home() {
   const playback = usePhrasePlayback();
   const { lastCompleted } = usePlaybackDisplay();
   const { session: listening } = useListening(useServices());
+  useLayoutEffect(
+    () => () => {
+      if (listening.active) listening.stop();
+    },
+    [listening],
+  );
   const [panel, setPanel] = useState("sections");
   const visible = (id: string) => method && (!compact || panel === id);
   const sectionProps = {

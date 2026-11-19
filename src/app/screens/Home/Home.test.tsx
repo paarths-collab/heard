@@ -1,5 +1,6 @@
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { ListeningSession } from "../../../listening";
 import { renderScreen } from "../../layout/testScreen";
 
 afterEach(() => vi.useRealTimers());
@@ -169,4 +170,25 @@ it("Start listening in Private mode without local speech shows why transcription
   ).toBeVisible();
   expect(getUserMedia).not.toHaveBeenCalled();
   vi.unstubAllGlobals();
+});
+
+it("stops listening before leaving Home for a screen without microphone controls", async () => {
+  const getUserMedia = vi.fn(() => new Promise<MediaStream>(() => {}));
+  const stop = vi.spyOn(ListeningSession.prototype, "stop");
+  vi.stubGlobal("navigator", { ...navigator, mediaDevices: { getUserMedia } });
+  vi.stubGlobal("MediaRecorder", { isTypeSupported: () => true });
+  try {
+    await renderScreen("/", {
+      privacyMode: "smartHybrid",
+      consent: { cloudText: false, cloudAudio: true },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Start listening" }));
+    await waitFor(() => expect(getUserMedia).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole("button", { name: "Keyboard" }));
+    expect(screen.getByRole("heading", { name: "Keyboard" })).toBeVisible();
+    expect(stop).toHaveBeenCalledOnce();
+  } finally {
+    stop.mockRestore();
+    vi.unstubAllGlobals();
+  }
 });

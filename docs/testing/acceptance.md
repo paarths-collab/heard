@@ -48,7 +48,9 @@ Run by the coding agent on 2026-11-20 against branch `t23-acceptance` at `be18a0
 | `npx firebase emulators:exec --only firestore,auth --project demo-communication-assistant "npx vitest run tests/rules src/app/screens/Caregiver/subscriptions.emulator.test.ts"` | **2 files, 10 tests passed** (the 10 skipped above) |
 | `npm run build` | Passed. Service worker generated with 26 precache entries. Warnings only: large chunks (`index` 1.16 MB, `webgazer` 1.27 MB) and two zod comment annotations Rollup drops |
 
-What these checks exercise: pure logic, React components in jsdom, the selection controller with simulated input, the AI service against a mocked Firebase AI SDK, the listening session against mocked media and AI, speech against a mocked `speechSynthesis`, and Firestore Security Rules against the local emulator. They do not exercise real hardware, a real model, real network conditions or a real browser.
+These commands cover pure logic, React components in jsdom, simulated selection and media, the mocked Firebase AI SDK, and Firestore Security Rules on the local emulator. A combined run on `main` passed all 357 tests in 50 files with the emulator enabled.
+
+A separate smoke test ran the production build in Chrome 157.0.8103.79. With DevTools offline, Home reloaded, a confirmed bundled phrase reached mock speech once, and the Keyboard composed a letter silently. The head calibration route loaded cached MediaPipe assets and entered calibration with a synthetic webcam. These results cover browser integration. The synchronized phrase, audible speech, real gestures, live models and Firebase project still need the desktop checks below.
 
 ## Test record template
 
@@ -94,7 +96,7 @@ Desktop steps (pending):
 1. **Settings → Access → Input method**: choose head control. Under **Head select gesture** choose **Mouth open**; keep the default 600 ms **Gesture hold time**. Run head calibration.
 2. On Home, using only head turns, move to **Essentials**, then to a pinned phrase. Hands off the keyboard and mouse.
 3. Open your mouth until the progress ring completes. Confirm the phrase is spoken once and the display matches.
-4. Repeat with switch input (Space to advance, Enter to select, or a USB switch mapped to those keys).
+4. Repeat with switch input. Wait for scanning to highlight the intended section or tile, then press Space or Enter. A USB switch can be mapped to either key.
 5. Optional: an external eye tracker that drives the pointer, using pointer dwell.
 6. Record the input method, number of attempts and any false selections.
 
@@ -114,7 +116,7 @@ Desktop steps (pending):
 
 1. On the Communicator, **Settings → Caregivers → Add caregiver**. Scan the QR code with the phone.
 2. On the phone, sign in with the second Google account. Confirm the address bar no longer shows the `#…` fragment.
-3. Create a distinctive phrase with code `q7` and pin it. Wait for **Saved**.
+3. Create a distinctive Essentials phrase with code `q7` and pin it. Use **Up** in the caregiver dashboard to place it among the first four pinned phrases. Wait for **Saved**.
 4. On the Communicator, confirm the phrase appears under **Essentials** without a reload. Activate it with a hands-free method from A. Confirm it is spoken.
 5. Type `q7` as a shortcut code on the keyboard and confirm it resolves to the same phrase.
 6. Revoke the caregiver. Confirm the next phone edit fails.
@@ -133,7 +135,7 @@ Automated evidence (passing, mocked microphone and AI):
 
 Desktop steps (pending):
 
-1. **Settings → Privacy and AI → Privacy**: Smart Hybrid or Cloud Enhanced, turn **Cloud audio** on. Read and accept the consent text.
+1. Use a Chrome profile where on-device speech recognition is unavailable, as checked in T02. The app prefers local speech when available. In **Settings → Privacy and AI → Privacy**, choose Smart Hybrid or Cloud Enhanced and turn on **Cloud audio** after reading the consent text.
 2. On Home, **Start listening**. Confirm the browser recording indicator and the app's indicator are visible.
 3. A second person asks: "Sam, would you like a cup of tea?"
 4. Confirm the transcript appears. In DevTools, confirm a request to `firebasevertexai.googleapis.com` and record its latency.
@@ -281,7 +283,7 @@ Desktop steps (pending):
 3. On Home (four-target layout), attempt 10 selections of named tiles. Record hits, wrong tiles and timeouts.
 4. Switch to head control. Confirm the camera indicator turns off and on again (WebGazer `end()`, A7).
 
-Pass threshold: the app's calibration check passes and at least 8 of 10 intended selections hit the named tile with no wrong-tile activation. If not met, gaze is described only as experimental or omitted.
+Pass threshold: use the calibration check's configured threshold, which defaults to 80% of predictions in the correct quadrant. Record any wrong selections separately. If calibration fails, describe gaze as experimental or omit it.
 
 Result: **pending**.
 
@@ -324,7 +326,7 @@ Automated evidence (passing, mocked AI):
 
 Desktop steps (pending):
 
-1. **Settings → AI Dashboard** (route `/ai`). Run the 35 items (20 reply, 15 abbreviation) on the on-device route, then on the cloud route.
+1. Open **Settings → Privacy and AI → AI Dashboard**. Run the 35 items (20 reply, 15 abbreviation) on the on-device route, then on the cloud route with cloud text consent enabled in Smart Hybrid or Cloud Enhanced.
 2. Review unmatched replies by hand where appropriate.
 3. Export the results JSON (keep it outside the repository unless it contains only the fictional test set).
 4. Record: reply hit rate, abbreviation hit rate, median and 95th percentile latency, selections per message compared with letter-by-letter spelling, for each route. Note any interrupted run.

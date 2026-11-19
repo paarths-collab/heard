@@ -10,12 +10,10 @@ import {
   FakeAIService,
   FakeSelectionController,
   InMemoryConversationStore,
-  InMemoryEvaluationRepo,
   InMemoryPhraseRepo,
-  InMemoryPreferencesRepo,
-  InMemorySelectedResponsesRepo,
-  SimpleEventBus,
 } from "../../contracts/fakes";
+import { createStorageServices } from "../../storage";
+import { StorageRegistration } from "../../storage/StorageRegistration";
 
 /**
  * Builds the app's services. Each line is a fake until its ticket swaps in
@@ -26,11 +24,8 @@ export function createDefaultServices(overrides?: Partial<Services>): Services {
     ai: new FakeAIService(),
     speech: new BrowserSpeechService(() => services),
     phrases: new InMemoryPhraseRepo(),
-    preferences: new InMemoryPreferencesRepo(),
-    selectedResponses: new InMemorySelectedResponsesRepo(),
-    evaluation: new InMemoryEvaluationRepo(),
+    ...createStorageServices(overrides?.evaluation),
     conversation: new InMemoryConversationStore(),
-    events: new SimpleEventBus(),
     selection: new FakeSelectionController(),
     ...overrides,
   };
@@ -54,6 +49,10 @@ export function ServicesProvider({
   const [value] = useState<Services>(() => createDefaultServices(services));
   return (
     <ServicesContext.Provider value={value}>
+      <StorageRegistration
+        events={value.events}
+        evaluation={value.evaluation}
+      />
       {children}
     </ServicesContext.Provider>
   );

@@ -4,19 +4,18 @@ import {
   useState,
   type PropsWithChildren,
 } from "react";
+import { SelectionController } from "../../accessibility/controller/SelectionController";
+import { useSelectionInput } from "../../accessibility/controller/useSelectionInput";
 import type { Services } from "../../contracts";
 import { createPhraseRepo } from "../../firebase/phrases";
 import { FirebaseConfigNotice } from "../../firebase/FirebaseConfigNotice";
 import { BrowserSpeechService } from "../../communication/speech";
 import {
   FakeAIService,
-  FakeSelectionController,
   InMemoryConversationStore,
-  InMemoryEvaluationRepo,
-  InMemoryPreferencesRepo,
-  InMemorySelectedResponsesRepo,
-  SimpleEventBus,
 } from "../../contracts/fakes";
+import { createStorageServices } from "../../storage";
+import { StorageRegistration } from "../../storage/StorageRegistration";
 
 /**
  * Builds the app's services. Each line is a fake until its ticket swaps in
@@ -27,12 +26,9 @@ export function createDefaultServices(overrides?: Partial<Services>): Services {
     ai: new FakeAIService(),
     speech: new BrowserSpeechService(() => services),
     phrases: createPhraseRepo(),
-    preferences: new InMemoryPreferencesRepo(),
-    selectedResponses: new InMemorySelectedResponsesRepo(),
-    evaluation: new InMemoryEvaluationRepo(),
+    ...createStorageServices(overrides?.evaluation),
     conversation: new InMemoryConversationStore(),
-    events: new SimpleEventBus(),
-    selection: new FakeSelectionController(),
+    selection: new SelectionController(),
     ...overrides,
   };
   return services;
@@ -53,9 +49,14 @@ export function ServicesProvider({
   children,
 }: PropsWithChildren<ServicesProviderProps>) {
   const [value] = useState<Services>(() => createDefaultServices(services));
+  useSelectionInput(value);
   return (
     <ServicesContext.Provider value={value}>
       <FirebaseConfigNotice />
+      <StorageRegistration
+        events={value.events}
+        evaluation={value.evaluation}
+      />
       {children}
     </ServicesContext.Provider>
   );

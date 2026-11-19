@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ServicesProvider } from "../../app/services/ServicesProvider";
 import { InMemoryPreferencesRepo } from "../../contracts/fakes";
@@ -102,7 +102,12 @@ it("fails without saving when the face is not found", async () => {
     message: "Face not found while looking ahead.",
   });
   expect((await preferences.get()).headCalibration).toBeNull();
-  expect(screen.getByRole("alert")).toHaveTextContent("Face not found");
+  const calibration = screen.getByRole("region", {
+    name: "Head control calibration",
+  });
+  expect(within(calibration).getByRole("alert")).toHaveTextContent(
+    "Face not found",
+  );
 });
 
 it("releases the camera and resumes the adapter on unmount", async () => {

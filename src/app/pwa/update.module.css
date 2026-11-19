@@ -1,0 +1,14 @@
+.control,
+.notice {
+  width: fit-content;
+  margin: 0 var(--space-4) var(--space-2) auto;
+}
+
+.control[data-focused="true"] {
+  outline: var(--focus-ring);
+}
+
+.notice {
+  font-size: 1rem;
+  color: var(--color-text);
+}

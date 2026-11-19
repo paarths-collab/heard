@@ -45,6 +45,14 @@ The tables cover direct dependencies and the transitive packages in `package-loc
 | `vite-plugin-pwa` | 2.0.0 | MIT |
 | `vitest` | 4.1.12 | MIT |
 
+## Self-hosted MediaPipe assets
+
+The unmodified Google Face Landmarker bundle in `public/mediapipe/face_landmarker.task` is the float16 version 1 download. Its SHA-256 is `64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff`. [Upstream bundle](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task) · [Google model guide](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker#models)
+
+Google lists Apache License 2.0 on the model cards for all three bundled models. The upstream face geometry metadata is also Apache-2.0, copyright 2020 The MediaPipe Authors. [BlazeFace short range](https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20%28Short%20Range%29.pdf) · [Face Mesh V2](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf) · [Blendshape V2](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Blendshape%20V2.pdf) · [Geometry metadata](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/modules/face_geometry/data/geometry_pipeline_metadata_landmarks.pbtxt)
+
+The self-hosted Tasks Vision loaders and WASM come from the locked `@mediapipe/tasks-vision` package. WebGazer supplies its companion MediaPipe Face Mesh 0.4.1633559619 files. Both MediaPipe runtimes carry Apache-2.0. [Distributed licence text](public/mediapipe/LICENSE.txt)
+
 ## WebGazer notice
 
 From `webgazer/LICENSE.md` in the installed package.

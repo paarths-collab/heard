@@ -173,7 +173,7 @@ WebGazer keeping the camera on while paused follows A7. If full release on hide 
 | `www.googletagmanager.com` | Firebase trusted-types allowlist string | Not loaded (no Analytics) |
 | **`odml.pa.googleapis.com/v1/log`** | `@mediapipe/tasks-vision` 1.2.3 usage logger | **Open.** Created for every task with no opt-out. POSTs a protobuf of task type, running mode and latency counters every 60 seconds while head control runs. From the code it carries no frames or landmarks, but it is a third-party call the spec does not mention |
 
-- The DevTools network check during a real session was **not run**. No browser session was available.
+- A follow-up used Chrome 157 with a synthetic webcam, no Firebase configuration, and all external page requests blocked by DevTools. After about a minute on Home with head control active, Chrome attempted an `OPTIONS` preflight to `https://odml.pa.googleapis.com/v1/log`. The preflight was blocked, so this run sent no telemetry payload. A configured session on real hardware still needs the network check below.
 
 ## Spec tests
 

@@ -6,6 +6,8 @@ import { useServices } from "../../services/ServicesProvider";
 import { KeyboardSection, type KeyTile } from "./KeyboardSection";
 import { useKeyboardCandidates } from "./useKeyboardCandidates";
 import { useKeyboardPreferences } from "./useKeyboardPreferences";
+import { SourceBadge, sourceLabels } from "./abbreviation/SourceBadge";
+import abbreviationStyles from "./abbreviation/abbreviation.module.css";
 import styles from "./keyboard.module.css";
 
 const alphabet = ["ABCDEFG", "HIJKLMN", "OPQRST", "UVWXYZ"];
@@ -66,7 +68,8 @@ function Keys({
     const element = composition.current;
     if (element) element.scrollTop = element.scrollHeight;
   }, [text]);
-  const candidates = useKeyboardCandidates(text, learn, historyRevision);
+  const { candidates, predict, pending, waiting, message } =
+    useKeyboardCandidates(text, learn, historyRevision);
   const [panel, setPanel] = useState<Panel>({ kind: "main" });
   const [page, setPage] = useState(0);
   const pages = Math.max(1, Math.ceil(candidates.length / 4));
@@ -92,9 +95,19 @@ function Keys({
 
   const predictions = Array.from({ length: 4 }, (_, i) => {
     const candidate = candidates[start + i];
-    return candidate
-      ? key(candidate.label, () => compose(candidate.text))
-      : key("No suggestion", () => {}, true);
+    if (!candidate) return key("No suggestion", () => {}, true);
+    const tile = key(candidate.label, () => compose(candidate.text));
+    if (candidate.source) {
+      const { origin, latencyMs } = candidate.source;
+      tile.label += " · " + sourceLabels[origin];
+      tile.content = (
+        <>
+          {candidate.text}
+          <SourceBadge source={origin} latencyMs={latencyMs} />
+        </>
+      );
+    }
+    return tile;
   });
   const rows: Record<RowName, KeyTile[]> = {
     Predictions: predictions,
@@ -123,12 +136,13 @@ function Keys({
       key("Phrases", () => navigate("/phrases")),
       key("Clear", () => compose(""), !text),
       key(
-        "More Suggestions",
+        pages === 1 && predict ? "Predict" : "More Suggestions",
         () => {
-          setPage((page + 1) % pages);
+          if (pages === 1 || waiting) predict?.();
+          setPage((current) => (current + 1) % pages);
           main();
         },
-        pages < 2,
+        pages === 1 && (!predict || pending === true),
       ),
     ],
   };
@@ -238,8 +252,11 @@ function Keys({
       >
         {text || <span className={styles.placeholder}>Your message</span>}
       </div>
-      <p className={styles.status} role="status">
-        {status}
+      <p
+        className={styles.status + " " + abbreviationStyles.status}
+        role="status"
+      >
+        {status || message}
       </p>
       {showPanel()}
     </>

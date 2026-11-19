@@ -5,10 +5,10 @@ import {
   type PropsWithChildren,
 } from "react";
 import type { Services } from "../../contracts";
+import { BrowserSpeechService } from "../../communication/speech";
 import {
   FakeAIService,
   FakeSelectionController,
-  FakeSpeechService,
   InMemoryConversationStore,
   InMemoryPhraseRepo,
 } from "../../contracts/fakes";
@@ -19,17 +19,17 @@ import { StorageRegistration } from "../../storage/StorageRegistration";
  * Builds the app's services. Each line is a fake until its ticket swaps in
  * the real implementation with a one-line edit.
  */
-export function createDefaultServices(
-  evaluation?: Services["evaluation"],
-): Services {
-  return {
+export function createDefaultServices(overrides?: Partial<Services>): Services {
+  const services: Services = {
     ai: new FakeAIService(),
-    speech: new FakeSpeechService(),
+    speech: new BrowserSpeechService(() => services),
     phrases: new InMemoryPhraseRepo(),
-    ...createStorageServices(evaluation),
+    ...createStorageServices(overrides?.evaluation),
     conversation: new InMemoryConversationStore(),
     selection: new FakeSelectionController(),
+    ...overrides,
   };
+  return services;
 }
 
 /** Context holding the services; prefer {@link useServices}. `null` outside a provider. */
@@ -46,10 +46,7 @@ export function ServicesProvider({
   services,
   children,
 }: PropsWithChildren<ServicesProviderProps>) {
-  const [value] = useState<Services>(() => ({
-    ...createDefaultServices(services?.evaluation),
-    ...services,
-  }));
+  const [value] = useState<Services>(() => createDefaultServices(services));
   return (
     <ServicesContext.Provider value={value}>
       <StorageRegistration

@@ -7,7 +7,7 @@ How to use this file:
 - Each sentence that states a capability carries a tag such as `{C4: D}`: the claim number and the acceptance test(s) it needs, from [Allowed claims](../testing/acceptance.md#allowed-claims). Keep the sentence only when that claim is **Allowed: Yes**. Then delete the tag before pasting into Devpost.
 - Sentences tagged `{design: ...}` describe how the code is built. They cite source files or the [privacy review](../testing/privacy-review.md) and may stay, phrased as design ("is built so that"), not as a demonstrated run.
 - Sentences tagged `{N: export}` contain numbers. Fill them only from the test N export; otherwise delete the sentence.
-- `[PLACEHOLDER]` values come from the owner. `[STORY_PLACEHOLDER]` uses a real person only with their written consent; otherwise keep the fictional "Sam".
+- The owner supplies the placeholder values. Keep the fictional user Sam unless a real participant consents to sharing their story.
 - Never write: medical-grade eye tracking, native mobile on-device AI, "Gemini Nano 4", or that third-party packages are GPL-relicensed.
 
 ---

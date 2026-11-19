@@ -10,7 +10,7 @@ Rules for the video (hackathon): at most 3 minutes, English, uploaded to YouTube
 2. Run test N on the AI Dashboard (`/ai`) for both routes and export the results JSON.
 3. Replace every `[PLACEHOLDER]` below. Numbers are copied exactly from the export; name the export file in the [evidence log](#evidence-log).
 4. Delete every segment or line whose condition is not met. Re-time the script (see [Timing](#timing)).
-5. Replace `[PRODUCT_NAME]` and `[STORY_PLACEHOLDER]`. Use a real person's story only with their written consent; otherwise keep the fictional user "Sam".
+5. Replace `[PRODUCT_NAME]` and `[STORY_PLACEHOLDER]`. Use the fictional user Sam unless a real participant consents to sharing their story.
 6. Mark the final review in [Review](#review).
 
 ## Placeholders
@@ -49,7 +49,7 @@ Shot S2. Requires: C3 (C, H), C4 (D), C5 (E, L), C1 (A). Badge wording requires 
 
 Fallbacks:
 
-- C3 not allowed: drop the listening part. Type the question into the app instead, if that path passed D, and say "A question comes in."
+- C3 not allowed: use a verified local transcription path only if it passed the reply flow in D. Use "A question comes in" without naming a transcription model. If that path is unavailable, cut the segment.
 - C4 not allowed: cut this segment and extend S3 or S4.
 - C1 not allowed: say "Sam picks one" and show pointer dwell (no hands-free claim).
 
@@ -117,7 +117,7 @@ Read-aloud estimate at 150 words per minute. Word counts are the full narration 
 | S6 + S7 | 35 s | 79 | 32 s |
 | **Total** | 180 s | **about 310** | **about 125 s narration** |
 
-Counts are manual, done by the agent. Narration fills about 125 of 180 seconds, leaving room for on-screen action (dwell rings, phone sync, speech output). Acceptance needs a real read-aloud: time it with a stopwatch after filling the story placeholder and record the result in [Review](#review). If the story runs past 40 words, shorten it.
+The main narration contains 285 words with each placeholder counted as one word. With the story and results filled in, budget about 125 seconds for narration at 150 words per minute. Time the finished script with the screen actions and record the result in [Review](#review).
 
 ## Evidence log
 

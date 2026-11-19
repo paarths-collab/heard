@@ -1,0 +1,35 @@
+[
+  { "id": "T00", "title": "Repository scaffold", "owner": "codex", "deps": [], "file": "T00-scaffold.md", "phase": "build" },
+  { "id": "T01", "title": "Shared contracts and fakes", "owner": "claude", "deps": ["T00"], "file": "T01-contracts.md", "phase": "build" },
+  {
+    "id": "T02", "title": "Spikes and evaluation test set", "owner": "claude", "deps": ["T00"], "file": "T02-spikes.md", "phase": "build",
+    "human": true,
+    "humanNote": "Run the spike page in your desktop Chrome, fill in measurements and decision gates in docs/spikes/RESULTS.md, commit to main, then run: node scripts/agents/orchestrate.mjs approve T02"
+  },
+  { "id": "T03", "title": "Selection controller, pointer dwell, switch scanning", "owner": "codex", "deps": ["T01"], "file": "T03-selection-input.md", "phase": "build" },
+  { "id": "T04", "title": "Local storage (IndexedDB)", "owner": "codex", "deps": ["T01"], "file": "T04-local-storage.md", "phase": "build" },
+  { "id": "T05", "title": "Speech output", "owner": "codex", "deps": ["T01"], "file": "T05-speech-output.md", "phase": "build" },
+  { "id": "T06", "title": "Firebase init, Auth, App Check, Firestore, phrases", "owner": "codex", "deps": ["T01"], "file": "T06-firebase-core.md", "phase": "build" },
+  { "id": "T07", "title": "Local prediction engines", "owner": "codex", "deps": ["T01"], "file": "T07-prediction-engines.md", "phase": "build" },
+  { "id": "T08", "title": "App shell, Home, Phrase Library", "owner": "codex", "deps": ["T03", "T05"], "file": "T08-home-phrases.md", "phase": "build" },
+  { "id": "T09", "title": "Security rules and caregiver pairing", "owner": "codex", "deps": ["T06"], "file": "T09-rules-pairing.md", "phase": "build" },
+  { "id": "T10", "title": "AI service: hybrid inference, modes, consent", "owner": "claude", "deps": ["T01", "T02", "T06", "T07"], "file": "T10-ai-service.md", "phase": "build" },
+  { "id": "T11", "title": "Accessible keyboard", "owner": "codex", "deps": ["T03", "T07"], "file": "T11-keyboard.md", "phase": "build" },
+  { "id": "T12", "title": "Caregiver dashboard", "owner": "codex", "deps": ["T09"], "file": "T12-caregiver-dashboard.md", "phase": "build" },
+  { "id": "T13", "title": "AI replies on Home, cloud banner, badges", "owner": "codex", "deps": ["T08", "T10"], "file": "T13-home-replies.md", "phase": "build" },
+  { "id": "T14", "title": "Listening and transcription", "owner": "claude", "deps": ["T10"], "file": "T14-listening.md", "phase": "build" },
+  { "id": "T15", "title": "Abbreviation expansion in keyboard", "owner": "codex", "deps": ["T10", "T11"], "file": "T15-abbreviation.md", "phase": "build" },
+  { "id": "T16", "title": "Setup wizard and Settings", "owner": "codex", "deps": ["T05", "T06", "T09", "T10"], "file": "T16-setup-settings.md", "phase": "build" },
+  { "id": "T17", "title": "Service worker and offline", "owner": "codex", "deps": ["T08"], "file": "T17-offline-pwa.md", "phase": "build" },
+  { "id": "T18", "title": "Evaluation runner and AI Dashboard", "owner": "codex", "deps": ["T02", "T10"], "file": "T18-evaluation.md", "phase": "build" },
+  { "id": "T19", "title": "Head control (MediaPipe)", "owner": "claude", "deps": ["T03"], "file": "T19-head-control.md", "phase": "build" },
+  { "id": "T20", "title": "Webcam gaze with WebGazer (stretch)", "owner": "codex", "deps": ["T03"], "file": "T20-webgazer.md", "phase": "build", "stretch": true },
+  { "id": "T21", "title": "Security and privacy review", "owner": "claude", "deps": ["T09", "T10", "T14"], "file": "T21-privacy-review.md", "phase": "build" },
+  { "id": "T22", "title": "Deploy, README, notices", "owner": "codex", "deps": ["T17"], "file": "T22-deploy-docs.md", "phase": "build" },
+  {
+    "id": "T23", "title": "Acceptance pass, tests A-N", "owner": "claude", "deps": ["T12", "T13", "T15", "T16", "T18", "T19", "T21", "T22"], "file": "T23-acceptance.md", "phase": "test",
+    "human": true,
+    "humanNote": "Run acceptance tests A-N on your machine using docs/testing/acceptance.md (an interactive Claude session works best), record results, commit, then run: node scripts/agents/orchestrate.mjs approve T23"
+  },
+  { "id": "T24", "title": "Demo script and Devpost write-up", "owner": "claude", "deps": ["T23"], "file": "T24-demo-devpost.md", "phase": "test" }
+]

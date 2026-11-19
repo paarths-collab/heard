@@ -139,7 +139,12 @@ it.each([
     expect(await history.topRelevant("", 1)).toMatchObject([
       { text: "iwgtb", count: 1 },
     ]);
-    expect(expand).not.toHaveBeenCalled();
+    expect(expand.mock.lastCall?.[0]).toBe("iwgtb");
+    expect(
+      row("Predictions").getByRole("button", {
+        name: /I want to go to bed\. · (Device|Cloud) AI/,
+      }),
+    ).toBeVisible();
   },
 );
 

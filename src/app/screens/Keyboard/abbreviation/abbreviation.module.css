@@ -1,0 +1,13 @@
+.status {
+  block-size: 3em;
+  overflow: auto;
+}
+
+.badge {
+  display: table;
+  margin: var(--space-1) auto 0;
+  padding-inline: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--space-1);
+  font-size: 0.8em;
+}

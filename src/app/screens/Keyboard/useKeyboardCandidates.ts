@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
-import type { SelectedResponse } from "../../../contracts";
+import type { SelectedResponse, Suggestion } from "../../../contracts";
 import {
   buildKeyboardIndex,
   localCandidates,
+  type KeyboardCandidate,
 } from "../../../communication/keyboard/predictions";
+import {
+  matchesInitials,
+  mergeSuggestions,
+} from "../../../communication/predict";
 import { usePhrases } from "../../../firebase/hooks";
 import { useServices } from "../../services/ServicesProvider";
+import { useAbbreviation } from "./abbreviation/useAbbreviation";
 
 const emptyHistory: SelectedResponse[] = [];
 
-/** T15's hook point for merging AI abbreviation candidates with these local results. */
 export function useKeyboardCandidates(
   text: string,
   historyEnabled: boolean,
@@ -39,5 +44,31 @@ export function useKeyboardCandidates(
     () => buildKeyboardIndex(phrases, historyEnabled ? history : emptyHistory),
     [phrases, history, historyEnabled],
   );
-  return useMemo(() => localCandidates(text, index), [text, index]);
+  const { eligible, state, predict } = useAbbreviation(
+    text,
+    phrases,
+    historyEnabled ? history : emptyHistory,
+  );
+  const candidates = useMemo<
+    (KeyboardCandidate & { source?: Suggestion })[]
+  >(() => {
+    if (!eligible) return localCandidates(text, index);
+    const saved = index.initials
+      .byInitials(text)
+      .filter((s) => matchesInitials(s.text, text));
+    return mergeSuggestions({ saved, ai: state?.suggestions }, Infinity)
+      .filter((s) => matchesInitials(s.text, text, { allowTypo: true }))
+      .map((source) => ({ text: source.text, label: source.text, source }));
+  }, [eligible, index, state, text]);
+  const noMatch =
+    state && !state.pending && !candidates.length
+      ? "No match. Add another letter or spell a word."
+      : "";
+  return {
+    candidates,
+    predict: eligible ? predict : undefined,
+    pending: state?.pending,
+    waiting: eligible && !state,
+    message: [state?.message, noMatch].filter(Boolean).join(" "),
+  };
 }

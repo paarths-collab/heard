@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { SelectableTile, useSection } from "../../../accessibility/components";
 import type { InputMethod } from "../../../contracts";
 import { useServices } from "../../services/ServicesProvider";
@@ -6,6 +6,7 @@ import styles from "./keyboard.module.css";
 
 export interface KeyTile {
   label: string;
+  content?: ReactNode;
   activate(): void;
   disabled?: boolean;
 }
@@ -91,7 +92,9 @@ export function KeyboardSection({
               count();
               tile.activate();
             }}
-          />
+          >
+            {tile.content}
+          </SelectableTile>
         ))}
       </div>
     </section>

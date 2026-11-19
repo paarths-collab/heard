@@ -10,27 +10,24 @@ import {
   FakeSelectionController,
   FakeSpeechService,
   InMemoryConversationStore,
-  InMemoryEvaluationRepo,
   InMemoryPhraseRepo,
-  InMemoryPreferencesRepo,
-  InMemorySelectedResponsesRepo,
-  SimpleEventBus,
 } from "../../contracts/fakes";
+import { createStorageServices } from "../../storage";
+import { StorageRegistration } from "../../storage/StorageRegistration";
 
 /**
  * Builds the app's services. Each line is a fake until its ticket swaps in
  * the real implementation with a one-line edit.
  */
-export function createDefaultServices(): Services {
+export function createDefaultServices(
+  evaluation?: Services["evaluation"],
+): Services {
   return {
     ai: new FakeAIService(),
     speech: new FakeSpeechService(),
     phrases: new InMemoryPhraseRepo(),
-    preferences: new InMemoryPreferencesRepo(),
-    selectedResponses: new InMemorySelectedResponsesRepo(),
-    evaluation: new InMemoryEvaluationRepo(),
+    ...createStorageServices(evaluation),
     conversation: new InMemoryConversationStore(),
-    events: new SimpleEventBus(),
     selection: new FakeSelectionController(),
   };
 }
@@ -50,11 +47,15 @@ export function ServicesProvider({
   children,
 }: PropsWithChildren<ServicesProviderProps>) {
   const [value] = useState<Services>(() => ({
-    ...createDefaultServices(),
+    ...createDefaultServices(services?.evaluation),
     ...services,
   }));
   return (
     <ServicesContext.Provider value={value}>
+      <StorageRegistration
+        events={value.events}
+        evaluation={value.evaluation}
+      />
       {children}
     </ServicesContext.Provider>
   );

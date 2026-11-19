@@ -1,0 +1,26 @@
+{
+  "description": "Turn shorter than the 150 ms hold: no step.",
+  "expected": {"moves":[],"selects":0},
+  "frames": [
+    {"t":0,"yaw":0,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":50,"yaw":0,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":100,"yaw":0,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":150,"yaw":0,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":200,"yaw":0,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":250,"yaw":0,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":300,"yaw":-18,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":350,"yaw":-18,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":400,"yaw":0,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":450,"yaw":0,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":500,"yaw":0,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":550,"yaw":0,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":600,"yaw":0,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":650,"yaw":0,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":700,"yaw":0,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":750,"yaw":0,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":800,"yaw":0,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":850,"yaw":0,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":900,"yaw":0,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}},
+    {"t":950,"yaw":0,"scores":{"jawOpen":0.05,"browInnerUp":0.1,"eyeBlinkLeft":0.1,"eyeBlinkRight":0.1}}
+  ]
+}

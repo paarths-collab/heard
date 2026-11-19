@@ -1,0 +1,8 @@
+scripts/agents/**
+spikes/**
+.agents/
+node_modules/
+dist/
+coverage/
+package-lock.json
+LICENSE

@@ -136,6 +136,10 @@ it("keeps every Home section and control reachable within the gaze target budget
   gazeAt("Previous options");
   gazeAt("Sections");
   gazeAt("Speech controls");
+  expect(selection.getTargets()).toHaveLength(4);
+  expect(
+    screen.getByRole("button", { name: "Record next question" }),
+  ).not.toHaveAttribute("aria-disabled", "true");
   gazeAt("Repeat last");
   await act(async () => {});
   gazeAt("Stop");
@@ -143,10 +147,26 @@ it("keeps every Home section and control reachable within the gaze target budget
   gazeAt("Sections");
   gazeAt("Actions");
   gazeAt("More options");
-  expect(screen.getByRole("button", { name: "Listening" })).toHaveAttribute(
-    "aria-disabled",
-    "true",
-  );
+  expect(
+    screen.getByRole("button", { name: "Start listening" }),
+  ).not.toHaveAttribute("aria-disabled", "true");
   gazeAt("Settings");
   expect(screen.getByRole("heading", { name: "Settings" })).toBeVisible();
+});
+
+it("Start listening in Private mode without local speech shows why transcription is unavailable", async () => {
+  const getUserMedia = vi.fn();
+  vi.stubGlobal("navigator", { ...navigator, mediaDevices: { getUserMedia } });
+  await renderScreen("/");
+  expect(
+    screen.getByRole("status", { name: "Listening status" }),
+  ).toHaveTextContent("Listening off");
+  fireEvent.click(screen.getByRole("button", { name: "Start listening" }));
+  expect(
+    await screen.findByText(
+      /^Transcription unavailable: Private mode never sends audio to the cloud/,
+    ),
+  ).toBeVisible();
+  expect(getUserMedia).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
 });

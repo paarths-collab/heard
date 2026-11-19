@@ -11,6 +11,8 @@ import {
 } from "../../layout/phrasePlayback";
 import { useInputMethod } from "../../layout/useInputMethod";
 import { RepliesSlot } from "./replies/RepliesSlot";
+import { useListening } from "../../../listening";
+import { useServices } from "../../services/ServicesProvider";
 
 const sections = [
   { id: "replies", label: "Replies" },
@@ -26,6 +28,7 @@ export default function Home() {
   const { phrases, error, retry } = usePhrases();
   const playback = usePhrasePlayback();
   const { lastCompleted } = usePlaybackDisplay();
+  const { session: listening } = useListening(useServices());
   const [panel, setPanel] = useState("sections");
   const visible = (id: string) => method && (!compact || panel === id);
   const sectionProps = {
@@ -52,10 +55,9 @@ export default function Home() {
     },
     {
       id: "listening",
-      label: "Listening",
-      detail: "Unavailable",
-      disabled: true,
-      onActivate: () => {},
+      label: listening.active ? "Stop listening" : "Start listening",
+      detail: listening.active ? "Microphone on" : "Microphone off",
+      onActivate: () => void listening.toggle(),
     },
     {
       id: "settings",
@@ -120,6 +122,11 @@ export default function Home() {
               label: "Repeat last",
               disabled: !lastCompleted,
               onActivate: playback.repeat,
+            },
+            {
+              id: "record-next",
+              label: "Record next question",
+              onActivate: () => void listening.recordNext(),
             },
           ]}
         />

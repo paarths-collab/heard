@@ -14,6 +14,7 @@ import { FirebaseAIService } from "../../ai";
 import { InMemoryConversationStore } from "../../contracts/fakes";
 import { createStorageServices } from "../../storage";
 import { StorageRegistration } from "../../storage/StorageRegistration";
+import { ListeningRegistration } from "../../listening";
 
 /**
  * Builds the app's services. Each line is a fake until its ticket swaps in
@@ -55,6 +56,7 @@ export function ServicesProvider({
         events={value.events}
         evaluation={value.evaluation}
       />
+      <ListeningRegistration services={value} />
       {children}
     </ServicesContext.Provider>
   );

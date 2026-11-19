@@ -93,6 +93,15 @@ it("pages gaze controls and keeps a return target on every privacy panel", async
   expect(screen.getByRole("heading", { name: "Home" })).toBeVisible();
 });
 
+it("opens the AI Dashboard through the gaze settings menu", async () => {
+  const { gazeAt } = await renderScreen("/settings", { inputMethod: "gaze" });
+  gazeAt("More options");
+  gazeAt("Privacy and AI");
+  gazeAt("More options");
+  gazeAt("AI Dashboard");
+  expect(screen.getByRole("heading", { name: "AI Dashboard" })).toBeVisible();
+});
+
 it("keeps the helper's touch controls working after selecting switch scanning", async () => {
   const { preferences } = await renderScreen("/settings?section=Input+method");
   await choose("Switch scanning");

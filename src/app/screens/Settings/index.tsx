@@ -85,6 +85,9 @@ export default function Settings() {
                 label,
                 run: () => open(label),
               })),
+              ...(name === "Privacy and AI"
+                ? [{ label: "AI Dashboard", run: () => navigate("/ai") }]
+                : []),
               ...(home && needsSetup
                 ? [
                     {

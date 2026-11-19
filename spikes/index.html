@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>T02 spikes (dev only)</title>
+    <style>
+      body { font: 16px/1.4 system-ui, sans-serif; margin: 1.5rem; max-width: 70rem; background: #fff; color: #111; }
+      section { border: 1px solid #888; border-radius: 6px; padding: 0.75rem 1rem; margin-bottom: 1rem; }
+      h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+      button { font: inherit; padding: 0.5rem 1rem; margin: 0.25rem 0.5rem 0.25rem 0; cursor: pointer; }
+      button:focus-visible, select:focus-visible { outline: 3px solid #0050d0; outline-offset: 2px; }
+      pre { background: #f2f2f2; padding: 0.5rem; max-height: 22rem; overflow: auto; white-space: pre-wrap; }
+      progress { width: 20rem; }
+    </style>
+  </head>
+  <body>
+    <h1>T02 spikes</h1>
+    <p>Dev-only page. Not shipped. Run in desktop Chrome with the on-device model enabled.</p>
+
+    <section>
+      <h2>1. On-device model readiness</h2>
+      <p id="availability">Checking...</p>
+      <button id="ready" type="button">Prepare on-device model</button>
+      <progress id="progress" max="1" value="0" aria-label="Model download progress"></progress>
+      <span id="progress-text" aria-live="polite"></span>
+    </section>
+
+    <section>
+      <h2>2. Evaluation run (docs/eval/testset.json)</h2>
+      <label><input id="structured" type="checkbox" checked /> Structured JSON output (response schema / responseConstraint)</label><br />
+      <button id="eval-device" type="button">Run ONLY_ON_DEVICE</button>
+      <button id="eval-cloud" type="button">Run ONLY_IN_CLOUD</button>
+      <a id="download" hidden>Download results JSON</a>
+      <pre id="results"></pre>
+    </section>
+
+    <section>
+      <h2>3. Offline and fallback</h2>
+      <p>Offline: prepare the model, turn networking off, then press the button. Fallback: use a profile without the on-device model.</p>
+      <button id="offline" type="button">One ONLY_ON_DEVICE request</button>
+      <button id="fallback" type="button">One PREFER_ON_DEVICE request</button>
+    </section>
+
+    <section>
+      <h2>4. Audio transcription (cloud only)</h2>
+      <p>Each press records 5 seconds. Read the shown question aloud. Repeat 5 times.</p>
+      <button id="audio" type="button">Record and transcribe</button>
+      <p id="audio-prompt" aria-live="assertive"></p>
+      <pre id="audio-results"></pre>
+    </section>
+
+    <section>
+      <h2>5. Local speech recognition</h2>
+      <button id="sr" type="button">Check SpeechRecognition.available()</button>
+      <pre id="sr-results"></pre>
+    </section>
+
+    <section>
+      <h2>6. Voices</h2>
+      <label>Voice <select id="voice"></select></label>
+      <button id="speak" type="button">Speak test phrase</button>
+      <pre id="voices"></pre>
+    </section>
+
+    <section>
+      <h2>Log</h2>
+      <pre id="log" aria-live="polite"></pre>
+    </section>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

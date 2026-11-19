@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "language": "en-US",
+  "description": "Fixed evaluation set for reply prediction and abbreviation expansion (SPEC A13). All people, places and situations are fictional.",
+  "questions": [
+    {
+      "id": "q01",
+      "question": "Sam, would you like a cup of tea?",
+      "context": [],
+      "acceptableReplies": ["Yes, please.", "No, thank you.", "Yes please, with milk.", "Maybe later."]
+    },
+    {
+      "id": "q02",
+      "question": "Are you warm enough, or should I get you a blanket?",
+      "context": [],
+      "acceptableReplies": ["I am warm enough.", "Yes, a blanket please.", "I am cold.", "I am fine, thank you."]
+    },
+    {
+      "id": "q03",
+      "question": "Sam, what do you want for lunch today?",
+      "context": [],
+      "acceptableReplies": ["Soup, please.", "A sandwich, please.", "I am not hungry.", "Something light."]
+    },
+    {
+      "id": "q04",
+      "question": "Did you sleep well last night?",
+      "context": [],
+      "acceptableReplies": ["Yes, I slept well.", "No, not really.", "I slept badly.", "It was okay."]
+    },
+    {
+      "id": "q05",
+      "question": "Are you in any pain right now?",
+      "context": [],
+      "acceptableReplies": ["No, I am fine.", "Yes, a little.", "Yes, it hurts.", "Yes, I need my medicine."]
+    },
+    {
+      "id": "q06",
+      "question": "Sam, do you want the window open or closed?",
+      "context": [],
+      "acceptableReplies": ["Open, please.", "Closed, please.", "Leave it as it is.", "Open it a little."]
+    },
+    {
+      "id": "q07",
+      "question": "Should I turn the television on?",
+      "context": [],
+      "acceptableReplies": ["Yes, please.", "No, thank you.", "Not now.", "Yes, the news please."]
+    },
+    {
+      "id": "q08",
+      "question": "Would you like to go outside to the garden this afternoon?",
+      "context": [],
+      "acceptableReplies": ["Yes, I would love that.", "Yes, please.", "No, not today.", "Maybe later."]
+    },
+    {
+      "id": "q09",
+      "question": "How are you feeling today, Sam?",
+      "context": [],
+      "acceptableReplies": ["I am feeling good.", "I am tired.", "Not great today.", "I am okay."]
+    },
+    {
+      "id": "q10",
+      "question": "Do you need to use the bathroom?",
+      "context": [],
+      "acceptableReplies": ["Yes, please.", "No, thank you.", "Not yet.", "Yes, soon."]
+    },
+    {
+      "id": "q11",
+      "question": "Priya is coming to visit on Saturday. Is that okay with you?",
+      "context": [],
+      "acceptableReplies": ["Yes, that is great.", "Yes, I would like that.", "Can she come on Sunday?", "Not this weekend."]
+    },
+    {
+      "id": "q12",
+      "question": "Which music do you want me to put on?",
+      "context": ["We have some time before dinner."],
+      "acceptableReplies": ["Something calm.", "Jazz, please.", "No music, thank you.", "My favourite playlist."]
+    },
+    {
+      "id": "q13",
+      "question": "Sam, shall I read you a chapter of your book?",
+      "context": [],
+      "acceptableReplies": ["Yes, please.", "No, thank you.", "Later, please.", "Yes, I would like that."]
+    },
+    {
+      "id": "q14",
+      "question": "Do you want more water?",
+      "context": [],
+      "acceptableReplies": ["Yes, please.", "No, thank you.", "Just a little.", "Yes, with a straw."]
+    },
+    {
+      "id": "q15",
+      "question": "Is the light too bright for you?",
+      "context": [],
+      "acceptableReplies": ["Yes, too bright.", "No, it is fine.", "Please dim it.", "Turn it off, please."]
+    },
+    {
+      "id": "q16",
+      "question": "The nurse can come at ten or at two. Which time is better?",
+      "context": [],
+      "acceptableReplies": ["Ten is better.", "Two is better.", "Either is fine.", "Ten o'clock, please."]
+    },
+    {
+      "id": "q17",
+      "question": "Do you want to call your brother Tomas tonight?",
+      "context": [],
+      "acceptableReplies": ["Yes, please.", "Not tonight.", "Yes, after dinner.", "Maybe tomorrow."]
+    },
+    {
+      "id": "q18",
+      "question": "Sam, should I change your position in the chair?",
+      "context": ["You have been sitting for a while."],
+      "acceptableReplies": ["Yes, please.", "No, I am comfortable.", "Yes, a little higher.", "Not yet."]
+    },
+    {
+      "id": "q19",
+      "question": "Did you enjoy the film we watched yesterday?",
+      "context": [],
+      "acceptableReplies": ["Yes, it was great.", "Yes, I liked it.", "Not really.", "It was okay."]
+    },
+    {
+      "id": "q20",
+      "question": "Is there anything else you need before I go?",
+      "context": ["I am leaving for the shop in a few minutes."],
+      "acceptableReplies": ["No, thank you.", "Yes, please wait.", "Can you bring milk?", "I am fine, thank you."]
+    }
+  ],
+  "abbreviations": [
+    { "id": "a01", "abbreviation": "iwtgtb", "target": "I want to go to bed." },
+    { "id": "a02", "abbreviation": "iac", "target": "I am cold." },
+    { "id": "a03", "abbreviation": "cihad", "target": "Can I have a drink?" },
+    { "id": "a04", "abbreviation": "pcms", "target": "Please call my sister." },
+    { "id": "a05", "abbreviation": "intutb", "target": "I need to use the bathroom." },
+    { "id": "a06", "abbreviation": "tyfh", "target": "Thank you for helping." },
+    { "id": "a07", "abbreviation": "pttto", "target": "Please turn the television off." },
+    { "id": "a08", "abbreviation": "iah", "target": "I am hungry." },
+    { "id": "a09", "abbreviation": "mhh", "target": "My head hurts." },
+    { "id": "a10", "abbreviation": "cyotw", "target": "Can you open the window?" },
+    { "id": "a11", "abbreviation": "iwtgo", "target": "I want to go outside." },
+    { "id": "a12", "abbreviation": "plmr", "target": "Please let me rest." },
+    { "id": "a13", "abbreviation": "wtii", "target": "What time is it?" },
+    { "id": "a14", "abbreviation": "ilyvm", "target": "I love you very much." },
+    { "id": "a15", "abbreviation": "inmmn", "target": "I need my medicine now." }
+  ]
+}

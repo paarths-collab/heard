@@ -1,0 +1,102 @@
+.screen {
+  max-width: 64rem;
+  margin: 0 auto;
+  color: var(--color-text);
+}
+.eyebrow {
+  margin: 0 0 var(--space-1);
+  color: var(--color-dwell-progress);
+  font-weight: 650;
+}
+.screen h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+}
+.panel {
+  margin-top: var(--space-3);
+}
+.panel h2 {
+  margin: 0 0 var(--space-1);
+}
+.panel p {
+  max-width: 65ch;
+}
+.panel[data-focused="true"] h2 {
+  color: var(--color-focus);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: var(--space-2);
+}
+.grid[data-gaze="true"] {
+  grid-template-columns: repeat(2, minmax(var(--tile-min), 1fr));
+  grid-auto-rows: minmax(var(--tile-min), 18vh);
+}
+.grid button {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.status {
+  min-height: 1.6em;
+  color: var(--color-focus);
+}
+.field {
+  display: grid;
+  max-width: 40rem;
+  gap: var(--space-1);
+}
+.field input {
+  font: inherit;
+  padding: var(--space-2);
+  min-height: var(--tile-min);
+  box-sizing: border-box;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+}
+.preview {
+  display: block;
+  width: min(100%, 25rem);
+  aspect-ratio: 16 / 9;
+  background: var(--color-surface);
+  object-fit: contain;
+}
+.meter {
+  display: block;
+  width: min(100%, 25rem);
+  height: 2rem;
+  accent-color: var(--color-dwell-progress);
+}
+.caregivers button,
+.caregivers a {
+  display: none;
+}
+
+/* Keep the gaze grid in view as previews, invitation codes and status text change. */
+@media (min-width: 48rem) {
+  .panel[data-gaze="true"] {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(19rem, 3fr);
+    gap: var(--space-2) var(--space-4);
+    align-items: start;
+  }
+  .panel[data-gaze="true"] h2 {
+    grid-column: 1 / -1;
+  }
+  .panel[data-gaze="true"] .description {
+    grid-column: 1;
+  }
+  .panel[data-gaze="true"] .grid {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .panel[data-gaze="true"] .status {
+    grid-column: 1 / -1;
+  }
+}
+.status {
+  margin-top: var(--space-2);
+}
+.description {
+  overflow-wrap: anywhere;
+}

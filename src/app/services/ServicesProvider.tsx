@@ -10,10 +10,8 @@ import type { Services } from "../../contracts";
 import { createPhraseRepo } from "../../firebase/phrases";
 import { FirebaseConfigNotice } from "../../firebase/FirebaseConfigNotice";
 import { BrowserSpeechService } from "../../communication/speech";
-import {
-  FakeAIService,
-  InMemoryConversationStore,
-} from "../../contracts/fakes";
+import { FirebaseAIService } from "../../ai";
+import { InMemoryConversationStore } from "../../contracts/fakes";
 import { createStorageServices } from "../../storage";
 import { StorageRegistration } from "../../storage/StorageRegistration";
 
@@ -23,7 +21,7 @@ import { StorageRegistration } from "../../storage/StorageRegistration";
  */
 export function createDefaultServices(overrides?: Partial<Services>): Services {
   const services: Services = {
-    ai: new FakeAIService(),
+    ai: new FirebaseAIService(() => services),
     speech: new BrowserSpeechService(() => services),
     phrases: createPhraseRepo(),
     ...createStorageServices(overrides?.evaluation),

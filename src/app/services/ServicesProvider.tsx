@@ -5,13 +5,14 @@ import {
   type PropsWithChildren,
 } from "react";
 import type { Services } from "../../contracts";
+import { createPhraseRepo } from "../../firebase/phrases";
+import { FirebaseConfigNotice } from "../../firebase/FirebaseConfigNotice";
 import { BrowserSpeechService } from "../../communication/speech";
 import {
   FakeAIService,
   FakeSelectionController,
   InMemoryConversationStore,
   InMemoryEvaluationRepo,
-  InMemoryPhraseRepo,
   InMemoryPreferencesRepo,
   InMemorySelectedResponsesRepo,
   SimpleEventBus,
@@ -25,7 +26,7 @@ export function createDefaultServices(overrides?: Partial<Services>): Services {
   const services: Services = {
     ai: new FakeAIService(),
     speech: new BrowserSpeechService(() => services),
-    phrases: new InMemoryPhraseRepo(),
+    phrases: createPhraseRepo(),
     preferences: new InMemoryPreferencesRepo(),
     selectedResponses: new InMemorySelectedResponsesRepo(),
     evaluation: new InMemoryEvaluationRepo(),
@@ -54,6 +55,7 @@ export function ServicesProvider({
   const [value] = useState<Services>(() => createDefaultServices(services));
   return (
     <ServicesContext.Provider value={value}>
+      <FirebaseConfigNotice />
       {children}
     </ServicesContext.Provider>
   );

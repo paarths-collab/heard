@@ -1,3 +1,175 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import type { InputMethod, Phrase, PhraseCategory } from "../../../contracts";
+import { StatePanel } from "../../components/StatePanel";
+import { TileSection, type Choice } from "../../components/TileSection";
+import { phraseChoices } from "../../components/phraseChoices";
+import { usePhrases } from "../../components/usePhrases";
+import { AppLayout } from "../../layout/AppLayout";
+import { usePhrasePlayback } from "../../layout/phrasePlayback";
+import { useInputMethod } from "../../layout/useInputMethod";
+
+const categories: Record<PhraseCategory, string> = {
+  essentials: "Essentials",
+  daily: "Daily Needs",
+  social: "Social",
+  custom: "Custom",
+};
+const categoryIds = Object.keys(categories) as PhraseCategory[];
+
+function Category({
+  category,
+  phrases,
+  back,
+  method,
+}: {
+  category: PhraseCategory;
+  phrases: Phrase[];
+  back?: Choice;
+  method: InputMethod;
+}) {
+  const playback = usePhrasePlayback();
+  const [requestedPage, setPage] = useState(0);
+  const [browsing, setBrowsing] = useState(false);
+  const pageCount = Math.max(1, Math.ceil(phrases.length / 4));
+  const page = Math.min(requestedPage, pageCount - 1);
+  if (requestedPage !== page) setPage(page);
+  const phraseTiles = phraseChoices(
+    phrases.slice(page * 4, page * 4 + 4),
+    playback.select,
+  );
+  const pageChoices = [
+    {
+      id: "previous",
+      label: "Previous",
+      disabled: page === 0,
+      onActivate: () => changePage(page - 1),
+    },
+    {
+      id: "next",
+      label: "Next",
+      disabled: page + 1 >= pageCount,
+      onActivate: () => changePage(page + 1),
+    },
+  ];
+  function changePage(next: number) {
+    setPage(next);
+    setBrowsing(false);
+  }
+  const categoryLabel = categories[category];
+  const pageLabel =
+    pageCount > 1 ? `Page ${page + 1} of ${pageCount}` : undefined;
+  if (back && browsing) {
+    return (
+      <TileSection
+        key="pages"
+        id={category + "-pages"}
+        label={categoryLabel}
+        method={method}
+        choices={[...pageChoices, back]}
+        back={{
+          id: "return",
+          label: "Back to phrases",
+          onActivate: () => setBrowsing(false),
+        }}
+      >
+        {pageLabel && <p>{pageLabel}</p>}
+      </TileSection>
+    );
+  }
+  const nav =
+    back && pageCount > 1
+      ? {
+          id: "pages",
+          label: "Page controls",
+          onActivate: () => setBrowsing(true),
+        }
+      : back;
+  return (
+    <TileSection
+      key={back ? page : "phrases"}
+      id={"library-" + category}
+      label={categoryLabel}
+      back={nav}
+      method={method}
+      choices={
+        back || pageCount === 1 ? phraseTiles : [...phraseTiles, ...pageChoices]
+      }
+    >
+      {pageLabel && <p>{pageLabel}</p>}
+      {!phrases.length && (
+        <StatePanel state="ready" message="No saved phrases" />
+      )}
+    </TileSection>
+  );
+}
+
 export default function PhraseLibrary() {
-  return <h1>Phrase Library</h1>;
+  const { phrases, error, retry } = usePhrases();
+  const method = useInputMethod();
+  const compact = method === "gaze";
+  const navigate = useNavigate();
+  const [active, setActive] = useState<PhraseCategory | null>(null);
+  const home = { id: "home", label: "Home", onActivate: () => navigate("/") };
+  const back = {
+    id: "categories",
+    label: "Categories",
+    onActivate: () => setActive(null),
+  };
+  if (method && error && !phrases.length) {
+    return (
+      <AppLayout method={method} title="Phrase Library">
+        <TileSection
+          id="library-error"
+          label="Saved phrases"
+          method={method}
+          choices={[{ id: "retry", label: "Retry", onActivate: retry }, home]}
+        >
+          <p role="status">Could not load saved phrases.</p>
+        </TileSection>
+      </AppLayout>
+    );
+  }
+  return (
+    <AppLayout method={method} title="Phrase Library">
+      {error && <p role="status">Phrase updates are unavailable.</p>}
+      {compact && !active && (
+        <TileSection
+          id="categories"
+          label="Categories"
+          method={method}
+          back={home}
+          choices={categoryIds.map((id) => ({
+            id,
+            label: categories[id],
+            onActivate: () => setActive(id),
+          }))}
+        />
+      )}
+      {method &&
+        categoryIds
+          .filter((id) => !compact || active === id)
+          .map((id) => (
+            <Category
+              key={id}
+              category={id}
+              phrases={phrases.filter((phrase) => phrase.category === id)}
+              back={compact ? back : undefined}
+              method={method}
+            />
+          ))}
+      {method && !compact && (
+        <TileSection
+          id="library-navigation"
+          method={method}
+          label="Navigation"
+          choices={
+            error
+              ? [home, { id: "retry", label: "Retry", onActivate: retry }]
+              : [home]
+          }
+        />
+      )}
+    </AppLayout>
+  );
 }

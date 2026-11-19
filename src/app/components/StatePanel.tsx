@@ -1,0 +1,33 @@
+import { SelectableTile } from "../../accessibility/components";
+import styles from "../layout/communication.module.css";
+
+const labels = {
+  ready: "Ready",
+  generating: "Generating replies…",
+  result: "Result available",
+  "model-unavailable":
+    "On-device AI isn't available in this browser. Saved communication still works.",
+  "network-unavailable": "Network unavailable",
+  "permission-required": "Permission required",
+  error: "Something went wrong.",
+};
+
+type StateProps =
+  | { state: Exclude<keyof typeof labels, "error"> }
+  | { state: "error"; sectionId: string; onRetry(): void };
+
+export function StatePanel(props: StateProps & { message?: string }) {
+  return (
+    <div className={styles.statePanel}>
+      <p role="status">{props.message ?? labels[props.state]}</p>
+      {props.state === "error" && (
+        <SelectableTile
+          id={props.sectionId + "/retry"}
+          sectionId={props.sectionId}
+          label="Retry"
+          onActivate={props.onRetry}
+        />
+      )}
+    </div>
+  );
+}

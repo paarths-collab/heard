@@ -99,8 +99,15 @@ export class HeadControlAdapter implements InputAdapter {
     if (generation !== this.generation) return;
     this.apply(prefs);
     this.cleanup.push(this.preferences.subscribe((next) => this.apply(next)));
+    // Release the camera while the page is hidden; reopen it when visible again.
     const hidden = () => {
-      if (document.hidden) this.handle({ t: performance.now(), yaw: null });
+      if (document.hidden) {
+        this.handle({ t: performance.now(), yaw: null });
+        this.closeCamera();
+        this.setStatus("lost");
+      } else if (!this.tracker && !this.calibrating) {
+        void this.openCamera(generation).catch(() => {});
+      }
     };
     document.addEventListener("visibilitychange", hidden);
     this.cleanup.push(() =>
@@ -139,7 +146,13 @@ export class HeadControlAdapter implements InputAdapter {
     this.machine.reset();
     try {
       const tracker = await this.openTracker((frame) => this.handle(frame));
-      if (generation !== this.generation || this.calibrating) {
+      // A second open (fast hide and show) or a hidden page keeps no extra camera.
+      if (
+        generation !== this.generation ||
+        this.calibrating ||
+        this.tracker ||
+        document.hidden
+      ) {
         tracker.stop();
         return;
       }

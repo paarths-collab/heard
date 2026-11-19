@@ -123,6 +123,34 @@ it("releases the camera on stop and while calibrating", async () => {
   expect(document.querySelector("[data-head-overlay]")).toBeNull();
 });
 
+it("releases the camera while the page is hidden and reopens it once visible", async () => {
+  const { adapter, controller, stop, openTracker } = setup();
+  const setHidden = (hidden: boolean) => {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      get: () => hidden,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+  await adapter.start(controller);
+  try {
+    setHidden(true);
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(adapter.status).toBe("lost");
+    // Two quick visibility events open twice; only one camera may stay open.
+    setHidden(false);
+    setHidden(false);
+    await vi.waitFor(() => expect(openTracker).toHaveBeenCalledTimes(3));
+    await vi.waitFor(() => expect(stop).toHaveBeenCalledTimes(2));
+    expect(adapter.status).toBe("lost");
+    adapter.stop();
+    expect(stop).toHaveBeenCalledTimes(3);
+  } finally {
+    // Restore jsdom's inherited getter.
+    delete (document as { hidden?: boolean }).hidden;
+  }
+});
+
 it("reports error and rejects when the camera cannot start", async () => {
   const adapter = new HeadControlAdapter(
     new InMemoryPreferencesRepo(),

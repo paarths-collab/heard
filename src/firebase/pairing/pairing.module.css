@@ -1,0 +1,21 @@
+.qr {
+  width: 256px;
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+.qr img {
+  width: 100%;
+  height: auto;
+}
+.link {
+  display: flex;
+  align-items: center;
+  min-height: var(--tile-min);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.link[data-focused="true"] {
+  outline: var(--focus-ring);
+}

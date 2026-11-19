@@ -1,8 +1,105 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // A collection-group query must constrain caregiverUid to the caller.
+    match /{path=**}/caregivers/{uid} {
+      allow list: if signedIn() && resource.data.caregiverUid == request.auth.uid;
+    }
+
+    match /profiles/{profileId} {
+      function owner() {
+        return signedIn() && request.auth.uid == profileId;
+      }
+      function profilePath() {
+        return /databases/$(database)/documents/profiles/$(profileId);
+      }
+      function caregiverPath(uid) {
+        return /databases/$(database)/documents/profiles/$(profileId)/caregivers/$(uid);
+      }
+      function activeCaregiver() {
+        return signedIn() && exists(profilePath())
+          && get(caregiverPath(request.auth.uid)).data.status == 'active';
+      }
+      function validProfile() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['ownerUid', 'displayName', 'nameAliases', 'language', 'createdAt'])
+          && data.ownerUid == profileId && data.displayName is string
+          && data.nameAliases is list && data.language is string;
+      }
+
+      allow get: if owner() || activeCaregiver();
+      allow list: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if owner() && validProfile() && request.resource.data.createdAt == request.time;
+      allow update: if owner() && validProfile() && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if owner();
+
+      match /caregivers/{uid} {
+        function validClaim() {
+          let data = request.resource.data;
+          let token = data.inviteToken;
+          let invite = /databases/$(database)/documents/profiles/$(profileId)/invites/$(token);
+          return data.keys().hasOnly(['caregiverUid', 'status', 'invitedAt', 'inviteToken'])
+            && data.caregiverUid == uid && data.status == 'active'
+            && data.invitedAt == request.time && token is string && token.matches('[A-Za-z0-9_-]{43}')
+            && get(invite).data.usedBy == null && get(invite).data.expiresAt > request.time
+            && getAfter(invite).data.usedBy == uid;
+        }
+
+        allow get: if owner() || (signedIn() && request.auth.uid == uid);
+        allow list: if owner();
+        allow create: if signedIn() && request.auth.uid == uid && !owner()
+          && exists(profilePath()) && validClaim();
+        allow update: if owner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status in ['active', 'revoked'];
+        allow delete: if owner();
+      }
+
+      match /invites/{token} {
+        function validInvite() {
+          let data = request.resource.data;
+          return token.matches('[A-Za-z0-9_-]{43}')
+            && data.keys().hasOnly(['createdBy', 'createdAt', 'expiresAt', 'usedBy'])
+            && data.createdBy == request.auth.uid && data.createdAt == request.time && data.usedBy == null
+            && data.expiresAt is timestamp && data.expiresAt > request.time
+            && data.expiresAt <= request.time + duration.value(10, 'm');
+        }
+
+        function claimedWithNewCaregiver() {
+          let uid = request.auth.uid;
+          let caregiver = caregiverPath(uid);
+          let data = request.resource.data;
+          return resource.data.usedBy == null && resource.data.expiresAt > request.time
+            && data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedAt'])
+            && data.usedBy == uid && data.usedAt == request.time
+            && !exists(caregiver) && getAfter(caregiver).data.inviteToken == token;
+        }
+
+        allow read, delete: if owner();
+        allow create: if owner() && exists(profilePath()) && validInvite();
+        allow update: if signedIn() && !owner() && claimedWithNewCaregiver();
+      }
+
+      match /phrases/{phraseId} {
+        function validPhrase() {
+          let data = request.resource.data;
+          return data.keys().hasOnly(['code', 'text', 'category', 'pinned', 'displayOrder', 'updatedBy', 'updatedAt'])
+            && (('code' in data && data.code == phraseId && phraseId.matches('q[0-9]{1,2}'))
+              || (!('code' in data) && phraseId.matches('p_.+')))
+            && data.text is string && data.text.size() >= 1 && data.text.size() <= 200
+            && data.category in ['essentials', 'daily', 'social', 'custom']
+            && data.pinned is bool && data.displayOrder is int
+            && data.updatedBy == request.auth.uid && data.updatedAt == request.time;
+        }
+
+        allow read, delete: if owner() || activeCaregiver();
+        // Seed phrases may arrive with the new parent profile in the first sign-in transaction.
+        allow create, update: if ((owner() && getAfter(profilePath()).data.ownerUid == profileId)
+          || activeCaregiver()) && validPhrase();
+      }
     }
   }
 }

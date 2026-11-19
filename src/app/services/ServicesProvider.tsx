@@ -4,10 +4,11 @@ import {
   useState,
   type PropsWithChildren,
 } from "react";
+import { SelectionController } from "../../accessibility/controller/SelectionController";
+import { useSelectionInput } from "../../accessibility/controller/useSelectionInput";
 import type { Services } from "../../contracts";
 import {
   FakeAIService,
-  FakeSelectionController,
   FakeSpeechService,
   InMemoryConversationStore,
   InMemoryEvaluationRepo,
@@ -31,7 +32,7 @@ export function createDefaultServices(): Services {
     evaluation: new InMemoryEvaluationRepo(),
     conversation: new InMemoryConversationStore(),
     events: new SimpleEventBus(),
-    selection: new FakeSelectionController(),
+    selection: new SelectionController(),
   };
 }
 
@@ -53,6 +54,7 @@ export function ServicesProvider({
     ...createDefaultServices(),
     ...services,
   }));
+  useSelectionInput(value);
   return (
     <ServicesContext.Provider value={value}>
       {children}

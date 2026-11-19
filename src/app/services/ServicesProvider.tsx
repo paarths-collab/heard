@@ -7,11 +7,12 @@ import {
 import { SelectionController } from "../../accessibility/controller/SelectionController";
 import { useSelectionInput } from "../../accessibility/controller/useSelectionInput";
 import type { Services } from "../../contracts";
+import { createPhraseRepo } from "../../firebase/phrases";
+import { FirebaseConfigNotice } from "../../firebase/FirebaseConfigNotice";
 import { BrowserSpeechService } from "../../communication/speech";
 import {
   FakeAIService,
   InMemoryConversationStore,
-  InMemoryPhraseRepo,
 } from "../../contracts/fakes";
 import { createStorageServices } from "../../storage";
 import { StorageRegistration } from "../../storage/StorageRegistration";
@@ -24,7 +25,7 @@ export function createDefaultServices(overrides?: Partial<Services>): Services {
   const services: Services = {
     ai: new FakeAIService(),
     speech: new BrowserSpeechService(() => services),
-    phrases: new InMemoryPhraseRepo(),
+    phrases: createPhraseRepo(),
     ...createStorageServices(overrides?.evaluation),
     conversation: new InMemoryConversationStore(),
     selection: new SelectionController(),
@@ -51,6 +52,7 @@ export function ServicesProvider({
   useSelectionInput(value);
   return (
     <ServicesContext.Provider value={value}>
+      <FirebaseConfigNotice />
       <StorageRegistration
         events={value.events}
         evaluation={value.evaluation}

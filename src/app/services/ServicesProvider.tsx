@@ -4,11 +4,12 @@ import {
   useState,
   type PropsWithChildren,
 } from "react";
+import { SelectionController } from "../../accessibility/controller/SelectionController";
+import { useSelectionInput } from "../../accessibility/controller/useSelectionInput";
 import type { Services } from "../../contracts";
 import { BrowserSpeechService } from "../../communication/speech";
 import {
   FakeAIService,
-  FakeSelectionController,
   InMemoryConversationStore,
   InMemoryPhraseRepo,
 } from "../../contracts/fakes";
@@ -26,7 +27,7 @@ export function createDefaultServices(overrides?: Partial<Services>): Services {
     phrases: new InMemoryPhraseRepo(),
     ...createStorageServices(overrides?.evaluation),
     conversation: new InMemoryConversationStore(),
-    selection: new FakeSelectionController(),
+    selection: new SelectionController(),
     ...overrides,
   };
   return services;
@@ -47,6 +48,7 @@ export function ServicesProvider({
   children,
 }: PropsWithChildren<ServicesProviderProps>) {
   const [value] = useState<Services>(() => createDefaultServices(services));
+  useSelectionInput(value);
   return (
     <ServicesContext.Provider value={value}>
       <StorageRegistration

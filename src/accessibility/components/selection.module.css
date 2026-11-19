@@ -1,0 +1,32 @@
+.tile {
+  position: relative;
+  box-sizing: border-box;
+  min-width: var(--tile-min);
+  min-height: var(--tile-min);
+  padding: var(--space-4) var(--space-2);
+  border: 2px solid var(--color-border);
+  border-radius: var(--space-1);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.tile[data-focused="true"] {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.tile[aria-disabled="true"] {
+  border-style: dashed;
+}
+
+.progress {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--color-dwell-progress);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}

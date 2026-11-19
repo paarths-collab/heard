@@ -1,0 +1,66 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: var(--space-4);
+  background: var(--color-background);
+  color: var(--color-text);
+}
+.screen button {
+  min-width: var(--tile-min);
+  min-height: var(--tile-min);
+  margin: var(--space-1);
+  padding: var(--space-2);
+  border: 2px solid var(--color-border);
+  border-radius: var(--space-1);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+.screen button[data-focused="true"] {
+  outline: var(--focus-ring);
+}
+.screen th,
+.screen td {
+  padding: var(--space-1);
+  text-align: start;
+}
+.caption {
+  margin: 0;
+  text-align: center;
+}
+.dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: var(--tile-min);
+  height: var(--tile-min);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-focus);
+}
+.dot::after {
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--color-background);
+}
+.cancel {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+}
+.cancel[data-at-top="true"] {
+  bottom: auto;
+  top: 0;
+}
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(var(--tile-min), 1fr));
+}
+.actions > p {
+  grid-column: 1 / -1;
+}

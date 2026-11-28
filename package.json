@@ -1,5 +1,5 @@
 {
-  "name": "communication-assistant",
+  "name": "heard",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -8,22 +8,25 @@
     "node": ">=24.15.0"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
+    "dev": "node scripts/copy-ort.mjs && next dev --webpack --hostname 127.0.0.1 --port 5173",
+    "build": "node scripts/copy-ort.mjs && next build --webpack && node scripts/build-offline.mjs",
+    "preview": "node scripts/preview.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
     "test:watch": "vitest",
-    "emulators": "firebase emulators:start --only firestore,auth --project demo-communication-assistant"
+    "emulators": "firebase emulators:start --only firestore,auth --project demo-communication-assistant",
+    "start": "node scripts/preview.mjs"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@mediapipe/tasks-vision": "^1.2.3",
     "firebase": "^13.4.0",
     "idb": "^8.0.0",
+    "next": "^16.4.6",
     "qrcode": "^1.5.4",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.6",
     "webgazer": "^3.5.3",
     "zod": "^4.0.0"
@@ -37,8 +40,8 @@
     "@testing-library/user-event": "^14.0.0",
     "@types/node": "^24.15.0",
     "@types/qrcode": "^1.5.5",
-    "@types/react": "^18.3.0",
-    "@types/react-dom": "^18.3.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.2.0",
     "eslint": "^9.39.0",
     "eslint-plugin-jsx-a11y": "^6.10.0",
@@ -51,7 +54,7 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.0.0",
     "vite": "^7.0.0",
-    "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^4.1.0"
+    "vitest": "^4.1.0",
+    "workbox-build": "^7.4.1"
   }
 }

@@ -9,6 +9,7 @@ const labels = {
     "On-device AI isn't available in this browser. Saved communication still works.",
   "network-unavailable": "Network unavailable",
   "permission-required": "Permission required",
+  "timed-out": "AI replies took too long. Retry, choose a saved phrase, or write your reply.",
   error: "Something went wrong.",
 };
 

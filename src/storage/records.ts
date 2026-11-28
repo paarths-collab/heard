@@ -1,5 +1,6 @@
 import type { AppEvent } from "../contracts/events";
 import type { EvaluationRecord, SelectedResponse } from "../contracts/storage";
+import { relevantForPrompt } from "../communication/predict/PhraseIndex";
 
 export function responseKey(text: string) {
   return text
@@ -39,16 +40,12 @@ export function relevantResponses(
   question: string,
   n: number,
 ) {
-  const terms = new Set(words(question));
-  const overlap = (entry: SelectedResponse) =>
-    entry.keywords?.filter((word) => terms.has(word)).length ?? 0;
-  return entries
-    .sort(
-      (a, b) =>
-        overlap(b) - overlap(a) ||
-        b.count - a.count ||
-        b.lastUsedAt - a.lastUsedAt,
-    )
+  const byUse = [...entries].sort((a, b) => b.count - a.count || b.lastUsedAt - a.lastUsedAt);
+  // Ignore conversational filler before taking the limit. Otherwise three
+  // frequent "would you" answers can hide a genuinely relevant selection.
+  const relevant = relevantForPrompt(question, byUse, byUse.length);
+  const included = new Set(relevant);
+  return [...relevant, ...byUse.filter((entry) => !included.has(entry))]
     .slice(0, Math.max(0, n));
 }
 

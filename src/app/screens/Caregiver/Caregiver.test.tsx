@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import {
+  InMemoryHelpAlerts,
   InMemoryPhraseRepo,
   InMemoryPreferencesRepo,
 } from "../../../contracts/fakes";
@@ -59,9 +60,10 @@ beforeEach(() => {
   });
 });
 
-async function open() {
+async function open(alerts = new InMemoryHelpAlerts()) {
   const value = createDefaultServices({
     preferences: new InMemoryPreferencesRepo(),
+    alerts,
   });
   const view = (
     <ServicesContext.Provider value={value}>
@@ -249,4 +251,42 @@ it("keeps the draft and retries the new document if the field update after a ren
   expect(rename).toHaveBeenCalledOnce();
   expect(update).toHaveBeenLastCalledWith("q5", { text: "Many thanks." });
   expect(repo.list().at(-1)).toMatchObject({ id: "q5", text: "Many thanks." });
+});
+
+it("lets a paired relative attach a photo on save and later remove it", async () => {
+  const photo = "data:image/jpeg;base64,/9j/2Q==";
+  const helper = await import("./phrasePhoto");
+  vi.spyOn(helper, "resizePhoto").mockResolvedValue(photo);
+  await open();
+  click("Add phrase");
+  field("Phrase text", "My headphones");
+  await act(async () => fireEvent.change(screen.getByLabelText("Phrase photo"), {
+    target: { files: [new File(["fixture"], "headphones.png", {type: "image/png"})] },
+  }));
+  expect(screen.getByAltText("Phrase preview")).toHaveAttribute("src", photo);
+  expect(repo.list().some((p) => p.photo)).toBe(false);
+  await act(async () => click("Save phrase"));
+  expect(repo.list().find((p) => p.text === "My headphones")?.photo).toBe(photo);
+  click("Edit My headphones");
+  click("Remove photo");
+  await act(async () => click("Save phrase"));
+  expect(repo.list().find((p) => p.text === "My headphones")?.photo).toBeNull();
+});
+
+it("shows a help alert from a managed profile and lets the caregiver respond", async () => {
+  const alerts = new InMemoryHelpAlerts();
+  const watch = vi.spyOn(alerts, "watchProfile");
+  await open(alerts);
+  expect(watch).toHaveBeenCalledWith("owner", expect.any(Function), expect.any(Function));
+  expect(screen.queryByText(/needs help/)).toBeNull();
+
+  await act(() => alerts.raise());
+  const banner = screen.getByRole("alert");
+  expect(within(banner).getByText("Profile owner needs help")).toBeVisible();
+  expect(within(banner).getByText(/just now/)).toBeVisible();
+
+  click("I'm on my way");
+  await act(async () => {});
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByText("Profile owner's help alert was answered.")).toBeVisible();
 });

@@ -23,9 +23,9 @@ class KeyboardSession {
     this.update({ text, status: "" });
   }
 
-  async speak({ speech, events, selectedResponses }: Services, learn: boolean) {
-    const text = this.state.text;
-    if (!text.trim() || this.state.speaking) return;
+  async speak({ speech, events, selectedResponses }: Services, learn: boolean, question?: string) {
+    const text = this.state.text.trim();
+    if (!text || this.state.speaking) return;
     const selections = this.selections;
     this.update({ speaking: true, status: "Speaking…" });
     try {
@@ -42,7 +42,7 @@ class KeyboardSession {
     this.selections -= selections;
     events.emit({ type: "message-completed", selections });
     try {
-      if (learn) await selectedResponses.record(text);
+      if (learn) await selectedResponses.record(text, question);
       this.update({
         status: "",
         historyRevision: this.state.historyRevision + 1,

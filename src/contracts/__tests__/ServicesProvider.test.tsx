@@ -14,6 +14,7 @@ it("provides fake services with no Firebase config", async () => {
   const services = result.current;
   expect(Object.keys(services).sort()).toEqual([
     "ai",
+    "alerts",
     "conversation",
     "evaluation",
     "events",

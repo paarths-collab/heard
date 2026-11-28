@@ -6,12 +6,14 @@ The tables cover direct dependencies and the transitive packages in `package-loc
 
 | Package | Locked version | Licence |
 | --- | --- | --- |
+| `@huggingface/transformers` | 4.3.2 | Apache-2.0 |
 | `@mediapipe/tasks-vision` | 1.2.3 | Apache-2.0 |
 | `firebase` | 13.4.0 | Apache-2.0 |
 | `idb` | 8.0.4 | ISC |
+| `next` | 16.4.6 | MIT |
 | `qrcode` | 1.5.4 | MIT |
-| `react` | 18.3.1 | MIT |
-| `react-dom` | 18.3.1 | MIT |
+| `react` | 19.3.1 | MIT |
+| `react-dom` | 19.3.1 | MIT |
 | `react-router-dom` | 7.18.6 | MIT |
 | `webgazer` | 3.5.3 | GPL-3.0-or-later |
 | `zod` | 4.6.7 | MIT |
@@ -28,8 +30,8 @@ The tables cover direct dependencies and the transitive packages in `package-loc
 | `@testing-library/user-event` | 14.6.13 | MIT |
 | `@types/node` | 24.19.2 | MIT |
 | `@types/qrcode` | 1.5.6 | MIT |
-| `@types/react` | 18.3.31 | MIT |
-| `@types/react-dom` | 18.3.7 | MIT |
+| `@types/react` | 19.3.0 | MIT |
+| `@types/react-dom` | 19.3.0 | MIT |
 | `@vitejs/plugin-react` | 5.2.0 | MIT |
 | `eslint` | 9.39.5 | MIT |
 | `eslint-plugin-jsx-a11y` | 6.10.2 | MIT |
@@ -42,8 +44,8 @@ The tables cover direct dependencies and the transitive packages in `package-loc
 | `typescript` | 5.9.3 | Apache-2.0 |
 | `typescript-eslint` | 8.73.0 | MIT |
 | `vite` | 7.3.8 | MIT |
-| `vite-plugin-pwa` | 2.0.0 | MIT |
 | `vitest` | 4.1.12 | MIT |
+| `workbox-build` | 7.4.1 | MIT |
 
 ## Self-hosted MediaPipe assets
 
@@ -52,6 +54,12 @@ The unmodified Google Face Landmarker bundle in `public/mediapipe/face_landmarke
 Google lists Apache License 2.0 on the model cards for all three bundled models. The upstream face geometry metadata is also Apache-2.0, copyright 2020 The MediaPipe Authors. [BlazeFace short range](https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20%28Short%20Range%29.pdf) · [Face Mesh V2](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf) · [Blendshape V2](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Blendshape%20V2.pdf) · [Geometry metadata](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/modules/face_geometry/data/geometry_pipeline_metadata_landmarks.pbtxt)
 
 The self-hosted Tasks Vision loaders and WASM come from the locked `@mediapipe/tasks-vision` package. WebGazer supplies its companion MediaPipe Face Mesh 0.4.1633559619 files. Both MediaPipe runtimes carry Apache-2.0. [Distributed licence text](public/mediapipe/LICENSE.txt)
+
+## On-device memory matching
+
+`@huggingface/transformers` (Apache-2.0) runs the sentence-embedding model `Xenova/all-MiniLM-L6-v2`, an ONNX conversion of `sentence-transformers/all-MiniLM-L6-v2` (Apache-2.0), entirely in the browser. The browser downloads the quantized model from Hugging Face on first use and caches it; no user text is sent. [Model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
+
+Its bundled dependencies: `onnxruntime-web` and `onnxruntime-common` (MIT), `@huggingface/tokenizers` (Apache-2.0), `@huggingface/jinja` (MIT), `flatbuffers` and `long` (Apache-2.0), `protobufjs` (BSD-3-Clause), `guid-typescript` (ISC) and `platform` (MIT). The ONNX Runtime WebAssembly files are copied from the locked `onnxruntime-web` package into `public/ort/` at build time (`scripts/copy-ort.mjs`) and served from this site.
 
 ## WebGazer notice
 
@@ -1182,3 +1190,54 @@ Versions that share a licence are grouped on one line.
 | `zip-stream` | 6.0.1 | MIT |
 | `zod-to-json-schema` | 3.25.2 | ISC |
 | `zod-validation-error` | 4.0.2 | MIT |
+
+## Additional Next.js dependencies
+
+| Package | Locked version | Licence |
+| --- | --- | --- |
+| `@emnapi/runtime` | 1.11.3 | MIT |
+| `@img/colour` | 1.1.0 | MIT |
+| `@img/sharp-darwin-arm64` | 0.35.5 | Apache-2.0 |
+| `@img/sharp-darwin-x64` | 0.35.5 | Apache-2.0 |
+| `@img/sharp-freebsd-wasm32` | 0.35.5 | Apache-2.0 |
+| `@img/sharp-libvips-darwin-arm64` | 1.3.4 | LGPL-3.0-or-later |
+| `@img/sharp-libvips-darwin-x64` | 1.3.4 | LGPL-3.0-or-later |
+| `@img/sharp-libvips-linux-arm64` | 1.3.4 | LGPL-3.0-or-later |
+| `@img/sharp-libvips-linux-arm` | 1.3.4 | LGPL-3.0-or-later |
+| `@img/sharp-libvips-linux-ppc64` | 1.3.4 | LGPL-3.0-or-later |
+| `@img/sharp-libvips-linux-riscv64` | 1.3.4 | LGPL-3.0-or-later |
+| `@img/sharp-libvips-linux-s390x` | 1.3.4 | LGPL-3.0-or-later |
+| `@img/sharp-libvips-linux-x64` | 1.3.4 | LGPL-3.0-or-later |
+| `@img/sharp-libvips-linuxmusl-arm64` | 1.3.4 | LGPL-3.0-or-later |
+| `@img/sharp-libvips-linuxmusl-x64` | 1.3.4 | LGPL-3.0-or-later |
+| `@img/sharp-linux-arm64` | 0.35.5 | Apache-2.0 |
+| `@img/sharp-linux-arm` | 0.35.5 | Apache-2.0 |
+| `@img/sharp-linux-ppc64` | 0.35.5 | Apache-2.0 |
+| `@img/sharp-linux-riscv64` | 0.35.5 | Apache-2.0 |
+| `@img/sharp-linux-s390x` | 0.35.5 | Apache-2.0 |
+| `@img/sharp-linux-x64` | 0.35.5 | Apache-2.0 |
+| `@img/sharp-linuxmusl-arm64` | 0.35.5 | Apache-2.0 |
+| `@img/sharp-linuxmusl-x64` | 0.35.5 | Apache-2.0 |
+| `@img/sharp-wasm32` | 0.35.5 | Apache-2.0 AND LGPL-3.0-or-later AND MIT |
+| `@img/sharp-webcontainers-wasm32` | 0.35.5 | Apache-2.0 |
+| `@img/sharp-win32-arm64` | 0.35.5 | Apache-2.0 AND LGPL-3.0-or-later |
+| `@img/sharp-win32-ia32` | 0.35.5 | Apache-2.0 AND LGPL-3.0-or-later |
+| `@img/sharp-win32-x64` | 0.35.5 | Apache-2.0 AND LGPL-3.0-or-later |
+| `@next/env` | 16.4.6 | MIT |
+| `@next/swc-darwin-arm64` | 16.4.6 | MIT |
+| `@next/swc-darwin-x64` | 16.4.6 | MIT |
+| `@next/swc-linux-arm64-gnu` | 16.4.6 | MIT |
+| `@next/swc-linux-arm64-musl` | 16.4.6 | MIT |
+| `@next/swc-linux-x64-gnu` | 16.4.6 | MIT |
+| `@next/swc-linux-x64-musl` | 16.4.6 | MIT |
+| `@next/swc-win32-arm64-msvc` | 16.4.6 | MIT |
+| `@next/swc-win32-x64-msvc` | 16.4.6 | MIT |
+| `@swc/helpers` | 0.5.23 | Apache-2.0 |
+| `client-only` | 0.0.1 | MIT |
+| `detect-libc` | 2.1.2 | Apache-2.0 |
+| `pglite-2` | 0.2.17 | Apache-2.0 |
+| `sharp` | 0.35.5 | Apache-2.0 |
+| `string-width-cjs` | 4.2.3 | MIT |
+| `strip-ansi-cjs` | 6.0.1 | MIT |
+| `styled-jsx` | 5.1.6 | MIT |
+| `wrap-ansi-cjs` | 7.0.0 | MIT |

@@ -83,12 +83,42 @@ service cloud.firestore {
         allow update: if signedIn() && !owner() && claimedWithNewCaregiver();
       }
 
+      // One help alert per profile. It holds status and times only, never phrase text.
+      match /alerts/{alertId} {
+        function raised() {
+          let data = request.resource.data;
+          return alertId == 'help' && data.keys().hasOnly(['status', 'raisedAt'])
+            && data.status == 'active' && data.raisedAt == request.time;
+        }
+        function acknowledged() {
+          let data = request.resource.data;
+          return alertId == 'help' && resource.data.status == 'active'
+            && data.diff(resource.data).affectedKeys().hasOnly(['status', 'acknowledgedBy', 'acknowledgedAt'])
+            && data.status == 'acknowledged' && data.acknowledgedBy == request.auth.uid
+            && data.acknowledgedAt == request.time;
+        }
+
+        function resolved() {
+          let data = request.resource.data;
+          return alertId == 'help' && data.keys().hasOnly(['status', 'resolvedAt'])
+            && data.status == 'resolved' && data.resolvedAt == request.time;
+        }
+
+        allow get: if owner() || activeCaregiver();
+        allow create: if owner() && raised();
+        allow update: if (owner() && (raised() || resolved()))
+          || (activeCaregiver() && acknowledged());
+        allow delete: if owner();
+      }
+
       match /phrases/{phraseId} {
         function validPhrase() {
           let data = request.resource.data;
-          return data.keys().hasOnly(['code', 'text', 'category', 'pinned', 'displayOrder', 'updatedBy', 'updatedAt'])
+          return data.keys().hasOnly(['code', 'text', 'photo', 'category', 'pinned', 'displayOrder', 'updatedBy', 'updatedAt'])
             && (('code' in data && data.code == phraseId && phraseId.matches('q[0-9]{1,2}'))
               || (!('code' in data) && phraseId.matches('p_.+')))
+            && (!('photo' in data) || data.photo == null || (data.photo is string
+              && data.photo.size() <= 200000 && data.photo.matches('data:image/jpeg;base64,/9j/[A-Za-z0-9+/]*={0,2}')))
             && data.text is string && data.text.size() >= 1 && data.text.size() <= 200
             && data.category in ['essentials', 'daily', 'social', 'custom']
             && data.pinned is bool && data.displayOrder is int

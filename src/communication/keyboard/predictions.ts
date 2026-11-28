@@ -2,11 +2,14 @@ import {
   PHRASE_CODE_PATTERN,
   type Phrase,
   type SelectedResponse,
+  type Suggestion,
 } from "../../contracts";
 import { NgramModel, PhraseIndex } from "../predict";
 
 export interface KeyboardCandidate {
   label: string;
+  detail?: string;
+  source?: Suggestion;
   text: string;
 }
 

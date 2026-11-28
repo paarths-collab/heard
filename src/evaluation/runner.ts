@@ -1,15 +1,17 @@
+import { publicEnv } from "../config/env";
 import { AIError, type AIService, type LocalPreferences } from "../contracts";
 import {
   DEFAULT_CLOUD_MODEL,
   FirebaseAIService,
   type AIServiceDeps,
+  type FirebaseAIServiceOptions,
 } from "../ai";
 import type { Item } from "./fixture";
 import type { Route, Row, Run } from "./metrics";
 
 export const modelNames: Record<Route, string> = {
   ONLY_ON_DEVICE: "Chrome’s built-in Gemini Nano",
-  ONLY_IN_CLOUD: import.meta.env.VITE_CLOUD_MODEL || DEFAULT_CLOUD_MODEL,
+  ONLY_IN_CLOUD: publicEnv.NEXT_PUBLIC_CLOUD_MODEL || DEFAULT_CLOUD_MODEL,
 };
 
 export function cloudAllowed(prefs: LocalPreferences) {
@@ -31,12 +33,18 @@ export function evaluationPreferences(
   };
 }
 
-export function createEvaluationAI(route: Route, deps: AIServiceDeps) {
+export function createEvaluationAI(
+  route: Route,
+  deps: AIServiceDeps,
+  session?: FirebaseAIServiceOptions["session"],
+) {
   const preferences = {
     ...deps.preferences,
     get: async () => evaluationPreferences(route, await deps.preferences.get()),
   };
-  return new FirebaseAIService(() => ({ events: deps.events, preferences }));
+  return new FirebaseAIService(() => ({ events: deps.events, preferences }), {
+    session,
+  });
 }
 
 const reasons = {

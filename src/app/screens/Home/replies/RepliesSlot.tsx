@@ -5,17 +5,30 @@ import {
   useSection,
 } from "../../../../accessibility/components";
 import { useSelection } from "../../../../accessibility/components/useSelection";
-import type { InputMethod, Suggestion } from "../../../../contracts";
+import type { InputMethod } from "../../../../contracts";
 import { CloudConsentDialog } from "../../../components/CloudConsentDialog";
 import { SourceBadge, sourceLabels } from "../../../components/SourceBadge";
 import { StatePanel } from "../../../components/StatePanel";
 import type { Choice } from "../../../components/TileSection";
 import styles from "../../../layout/communication.module.css";
+import { usePhrasePlayback } from "../../../layout/phrasePlayback";
 import { useServices } from "../../../services/ServicesProvider";
 import { useKeyboardPreferences } from "../../Keyboard/useKeyboardPreferences";
 import { useReplies } from "./useReplies";
+import { PagedText } from "../../../components/PagedText";
+import { QuestionEditor } from "./QuestionEditor";
+import { routeStatus } from "./routeStatus";
+import { listeningSessionFor } from "../../../../listening";
+import { useFrame } from "../../../layout/FrameContext";
 
 const sectionId = "replies";
+
+const quickAnswers = [
+  { id: "quick-yes", text: "Yes.", answer: true },
+  { id: "quick-no", text: "No.", answer: true },
+  { id: "quick-wait", text: "One moment, please.", answer: false },
+  { id: "quick-repeat", text: "Please say that again.", answer: false },
+];
 
 export function RepliesSlot({
   method,
@@ -24,7 +37,9 @@ export function RepliesSlot({
   method: InputMethod | null;
   back?: Choice;
 }) {
-  const { ai, speech, preferences, selectedResponses, events } = useServices();
+  const services = useServices();
+  const { ai } = services;
+  const playback = usePhrasePlayback();
   const prefs = useKeyboardPreferences();
   const view = useReplies(prefs);
   const [model, setModel] = useState(ai.status);
@@ -42,10 +57,11 @@ export function RepliesSlot({
     id: sectionId,
     label: "Replies",
   });
-  const compact = method === "gaze";
+  const frame = useFrame();
+  const compact = method === "gaze" || frame;
   useLayoutEffect(() => {
     if (compact) selection.enterSection(sectionId);
-  }, [compact, selection]);
+  }, [compact, selection, method]);
 
   useLayoutEffect(() => {
     if (
@@ -67,31 +83,23 @@ export function RepliesSlot({
     setDisplay({ view, offerCloud });
   }
   const shown = display.view;
-  const { replyToLast } = shown;
+  const { replyToLast: requestReplies } = shown;
 
   const [dialog, setDialog] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [questionDraft, setQuestionDraft] = useState("");
   const [page, setPage] = useState(0);
-  const navigate = useNavigate();
-
-  function speak(reply: Suggestion) {
-    setNotice("");
-    void speech.speak(reply.text).then(
-      () => events.emit({ type: "phrase-spoken", origin: reply.origin }),
-      (error: unknown) => {
-        if (!(error instanceof Error && error.name === "AbortError")) {
-          setNotice("Could not speak this reply.");
-        }
-      },
-    );
-    void preferences
-      .get()
-      .then(async ({ historyEnabled }) => {
-        if (historyEnabled)
-          await selectedResponses.record(reply.text, shown.question);
-      })
-      .catch(() => setNotice("Could not save this selection on this device."));
+  const [pagedQuestion, setPagedQuestion] = useState(shown.question);
+  if (pagedQuestion !== shown.question && !dwelling) {
+    setPagedQuestion(shown.question);
+    setPage(0);
   }
+  const replyToLast = () => {
+    setPage(0);
+    requestReplies();
+  };
+  const navigate = useNavigate();
 
   function action(id: string, label: string, onActivate: () => void) {
     return (
@@ -122,28 +130,68 @@ export function RepliesSlot({
         key={"reply-" + reply.text}
         id={sectionId + "/suggestion-" + index}
         sectionId={sectionId}
-        label={reply.text + " " + sourceLabels[reply.origin]}
-        onActivate={() => speak(reply)}
+        label={reply.text + (reply.selectionCount !== undefined ? ` Chosen ${reply.selectionCount} ${reply.selectionCount === 1 ? "time" : "times"}.` : "") + " " + sourceLabels[reply.origin]}
+        onActivate={() =>
+          playback.select(reply.text, reply.origin, shown.question)
+        }
       >
         {reply.text}
         <SourceBadge {...reply} />
       </SelectableTile>,
     );
   });
+  // Fixed answers stay available while AI replies load or when none fit.
+  // Only an answer is learned with the question; "One moment" and "say that again" are not replies to it.
+  if (shown.question) {
+    const offered = new Set(shown.suggestions.map((reply) => reply.text.toLowerCase()));
+    for (const quick of quickAnswers) {
+      if (offered.has(quick.text.toLowerCase())) continue;
+      tiles.push(
+        action(quick.id, quick.text, () =>
+          playback.select(
+            quick.text,
+            "saved-phrase",
+            quick.answer ? shown.question : undefined,
+          ),
+        ),
+      );
+    }
+  }
   if (shown.requested && shown.suggestions.length < 4) {
     tiles.push(action("more", "More options", () => navigate("/phrases")));
   }
-  if (shown.phase === "error") {
+  if (shown.requested && shown.phase === "result") {
+    tiles.push(action("different", "Different replies", replyToLast));
+  }
+  if (frame && shown.question.length > 100)
+    tiles.push(action("read", "Read question", () => setReading(true)));
+  if (frame && shown.question)
     tiles.push(
-      <StatePanel
-        key="error"
-        state="error"
-        sectionId={sectionId}
-        onRetry={replyToLast}
-      />,
+      action("write", "Build a reply", () => {
+        listeningSessionFor(services).pauseForWriting();
+        navigate("/keyboard?reply=words");
+      }),
     );
-  } else if (
-    shown.phase === "network-unavailable" ||
+  tiles.push(
+    action(
+      "question",
+      shown.question ? "Correct question" : "Enter a question",
+      () => {
+        setQuestionDraft(shown.question);
+        setEditing(true);
+      },
+    ),
+  );
+  tiles.push(
+    action("personalization", "Personalize replies", () => navigate("/settings?section=Personalization")),
+  );
+  tiles.push(
+    action("ai-settings", "AI settings", () =>
+      navigate("/settings?section=On-device+AI"),
+    ),
+  );
+  if (
+    ["error", "network-unavailable", "timed-out"].includes(shown.phase) ||
     (shown.phase === "model-unavailable" && !display.offerCloud)
   ) {
     tiles.push(action("retry", "Retry", replyToLast));
@@ -179,7 +227,19 @@ export function RepliesSlot({
           <span className={styles.backFocus}>Back</span>
         )}
       </div>
-      {dialog ? (
+      {reading ? (
+        <PagedText
+          text={shown.question}
+          sectionId={sectionId}
+          onClose={() => setReading(false)}
+        />
+      ) : editing ? (
+        <QuestionEditor
+          initial={questionDraft}
+          compact={compact}
+          onClose={() => setEditing(false)}
+        />
+      ) : dialog ? (
         <CloudConsentDialog
           sectionId={sectionId}
           compact={compact}
@@ -187,9 +247,27 @@ export function RepliesSlot({
         />
       ) : (
         <>
-          {shown.question && <p>{shown.question}</p>}
+          <p role="status">
+            {routeStatus({
+              mode: prefs?.privacyMode ?? "private",
+              cloudText: !!prefs?.consent.cloudText,
+              model,
+              origins: shown.suggestions.map((reply) => reply.origin),
+            })}
+          </p>
+          {shown.question && (
+            <p>
+              {frame && shown.question.length > 100
+                ? Array.from(shown.question).slice(0, 90).join("") + "…"
+                : shown.question}
+            </p>
+          )}
+          {shown.profileSummary && <p>{shown.profileSummary}</p>}
           {display.offerCloud && shown.phase !== "permission-required" && (
             <StatePanel state="model-unavailable" />
+          )}
+          {shown.phase === "error" && (
+            <p role="status">Something went wrong.</p>
           )}
           {shown.phase !== "error" &&
             !(display.offerCloud && shown.phase === "model-unavailable") && (
@@ -202,11 +280,11 @@ export function RepliesSlot({
                 }
               />
             )}
-          {notice && <p role="status">{notice}</p>}
           <div className={compact ? styles.quadrants : styles.grid}>
             {visible}
           </div>
           {method === "head" &&
+            !frame &&
             action("sections", "Back to sections", () =>
               selection.exitSection(),
             )}

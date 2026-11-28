@@ -5,7 +5,7 @@ import { compareText, initialsOf, normalize, words } from "./text";
 type TextItem = string | { text: string; keywords?: readonly string[] };
 
 const stopwords = new Set(
-  "a am an and are as at be by can do does for from i in is it me my of on or that the this to would you your".split(
+  "a am an and are as at be by can could do does for from have i in is it like me my need no not of on or please should some that the this to want was were what when where which who why will with without would yes you your".split(
     " ",
   ),
 );

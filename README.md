@@ -1,6 +1,22 @@
-# [PRODUCT_NAME]
+# Heard
 
-[PRODUCT_NAME] helps people who have difficulty speaking or selecting letters. The communicator can speak a pinned phrase, spell a message, or choose from up to four replies to a spoken question. A pointer or external eye tracker, a single switch, calibrated head movement, and experimental webcam gaze all use the same selection controller. A generated reply stays silent until the communicator selects it. Paired caregivers can manage approved phrases from a phone or laptop.
+*Your words, your choice, your voice.*
+
+Heard helps people who have difficulty speaking or selecting letters. The communicator can speak a pinned phrase, spell a message, or choose from up to four replies to a spoken question. A pointer or external eye tracker, a single switch, calibrated head movement, and experimental webcam gaze all use the same selection controller. A generated reply stays silent until the communicator selects it. Paired caregivers can manage approved phrases from a phone or laptop.
+
+## Why it matters
+
+Conversation moves faster than letter-by-letter spelling. For someone who cannot speak easily, and may not move their hands easily either, every extra selection costs time and energy. Heard listens to what a family member asks and offers short replies in the person's own preferred wording, so many answers take one selection instead of dozens. The person stays in control: nothing is spoken until they choose it.
+
+## How it uses Firebase AI Logic hybrid inference
+
+All model calls go through `src/ai/FirebaseAIService.ts`, built on `firebase/ai`. A privacy mode chosen by the user maps to an inference mode in `src/ai/policy.ts`:
+
+- **Private** (default): `ONLY_ON_DEVICE`. Replies come from Chrome's built-in Gemini Nano, and no text leaves the device.
+- **Smart Hybrid**: `PREFER_ON_DEVICE` when cloud text consent is on. On-device first, cloud Gemini when the local model is unavailable.
+- **Cloud Enhanced**: `ONLY_IN_CLOUD`, with cloud text consent.
+
+Each suggestion shows a **Device AI** or **Cloud AI** badge taken from the SDK's reported inference source. Saved phrases, shortcut codes and the keyboard work with no network and no model.
 
 Trying the hosted demo? Start with the [judge walkthrough](docs/setup/judges.md).
 
@@ -21,20 +37,24 @@ npm ci
 cp .env.example .env.local
 ```
 
-Fill in `.env.local` from the registered web app. Vite reads these settings at startup and embeds them at build time.
+The app uses Next.js App Router with a browser-only communication board and static production export. Its existing React Router navigation keeps the listening session and accessibility controller alive between screens.
+
+Fill in `.env.local` from the registered web app. Next.js reads these settings at startup and embeds them at build time.
 
 | Variable | Value for local development against your project |
 | --- | --- |
-| `VITE_FIREBASE_API_KEY` | Web configuration’s `apiKey` |
-| `VITE_FIREBASE_AUTH_DOMAIN` | `authDomain` |
-| `VITE_FIREBASE_PROJECT_ID` | `projectId` |
-| `VITE_FIREBASE_APP_ID` | `appId` |
-| `VITE_FIREBASE_MESSAGING_SENDER_ID` | `messagingSenderId` |
-| `VITE_FIREBASE_STORAGE_BUCKET` | `storageBucket` if present |
-| `VITE_RECAPTCHA_ENTERPRISE_SITE_KEY` | Public Enterprise site key from step 5 |
-| `VITE_APPCHECK_DEBUG` | `true` for this local browser |
-| `VITE_USE_EMULATORS` | `false` |
-| `VITE_CLOUD_MODEL` | `gemini-4-hydrogen`, the project default |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | Web configuration’s `apiKey` |
+| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | `authDomain` |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | `projectId` |
+| `NEXT_PUBLIC_FIREBASE_APP_ID` | `appId` |
+| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | `messagingSenderId` |
+| `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | `storageBucket` if present |
+| `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY` | Public Enterprise site key from step 5 |
+| `NEXT_PUBLIC_APPCHECK_DEBUG` | `true` for this local browser |
+| `NEXT_PUBLIC_USE_EMULATORS` | `false` |
+| `NEXT_PUBLIC_CLOUD_MODEL` | `gemini-4-hydrogen`, the project default |
+
+Existing `VITE_*` settings are accepted through an explicit public-key allowlist in `next.config.mjs`. New configuration should use `NEXT_PUBLIC_*`.
 
 Use the CLI installed by `npm ci`. Replace `YOUR_PROJECT_ID` in the command with the same project ID as the web app.
 
@@ -44,19 +64,19 @@ npx firebase deploy --only firestore:rules,firestore:indexes --project YOUR_PROJ
 npm run dev
 ```
 
-Open the printed localhost URL at `/setup`. In Chrome DevTools **Console**, copy the SDK-generated App Check debug token. In Firebase **App Check → Apps → your web app → Manage debug tokens**, register that token and reload the page. Keep the token private and out of all `VITE_` variables. Choose **Sign in with Google** and allow the popup. After sign-in, finish Setup with **Pointer dwell** and **Private** to try a pinned phrase on Home. Restart Vite after changing environment values. [Debug provider instructions](https://firebase.google.com/docs/app-check/web/debug-provider)
+Open the printed localhost URL at `/setup`. In Chrome DevTools **Console**, copy the SDK-generated App Check debug token. In Firebase **App Check → Apps → your web app → Manage debug tokens**, register that token and reload the page. Keep the token private and out of all `NEXT_PUBLIC_` variables. Choose **Sign in with Google** and allow the popup. After sign-in, finish Setup with **Pointer dwell** and **Private** to try a pinned phrase on Home. Restart Next.js after changing environment values. [Debug provider instructions](https://firebase.google.com/docs/app-check/web/debug-provider)
 
 ## Run with Auth and Firestore emulators
 
 For local sign-in and phrase testing, install Java 21 or later. Use these settings in `.env.development.local` to override the shared values during `npm run dev`. The example uses a fictitious project and needs no Firebase login.
 
 ```dotenv
-VITE_FIREBASE_PROJECT_ID=demo-communication-assistant
-VITE_FIREBASE_API_KEY=demo-api-key
-VITE_FIREBASE_AUTH_DOMAIN=demo-communication-assistant.firebaseapp.com
-VITE_FIREBASE_APP_ID=1:123456789:web:abcdef
-VITE_APPCHECK_DEBUG=true
-VITE_USE_EMULATORS=true
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-communication-assistant
+NEXT_PUBLIC_FIREBASE_API_KEY=demo-api-key
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=demo-communication-assistant.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_APP_ID=1:123456789:web:abcdef
+NEXT_PUBLIC_APPCHECK_DEBUG=true
+NEXT_PUBLIC_USE_EMULATORS=true
 ```
 
 Run `npm run emulators` in one terminal and `npm run dev` in another. Open `/setup` and choose a test identity in the emulated Google popup. Auth listens on port 9099 and Firestore on 8080. Use the real-project setup for cloud AI and reCAPTCHA verification. Remove the development overrides when returning to that project.
@@ -92,17 +112,17 @@ npm run build
 npm run preview
 ```
 
-Preview serves the production build locally. To include Firestore rules and caregiver subscription tests, stop any running emulator suite and run the tests inside a fresh one (Java 21+).
+Preview serves the Next.js static export from `out/` at `http://127.0.0.1:5173`. `npm run dev` runs the Next.js development server at the same address. Offline installation is available in the production preview. To include Firestore rules and caregiver subscription tests, stop any running emulator suite and run the tests inside a fresh one (Java 21+).
 
 ```sh
 npx firebase emulators:exec --only firestore,auth --project demo-communication-assistant "npm run test"
 ```
 
-For the owner’s final deploy, set the real web config and Enterprise site key in `.env.production.local` or the build environment. Set **both** `VITE_APPCHECK_DEBUG=false` and `VITE_USE_EMULATORS=false` there, even if `.env.local` enables local debugging. Build again before uploading. The repository supplies the Hosting rewrite, camera and microphone permissions policy, Firestore rules and indexes.
+For the owner’s final deploy, set the real web config and Enterprise site key in `.env.production.local` or the build environment. Set **both** `NEXT_PUBLIC_APPCHECK_DEBUG=false` and `NEXT_PUBLIC_USE_EMULATORS=false` there, even if `.env.local` enables local debugging. Build again before uploading. The repository supplies the Hosting rewrite, camera and microphone permissions policy, Firestore rules and indexes.
 
 ```sh
 npm run build
-cp LICENSE THIRD_PARTY_NOTICES.md dist/
+cp LICENSE THIRD_PARTY_NOTICES.md out/
 npx firebase deploy --only hosting,firestore:rules,firestore:indexes --project YOUR_PROJECT_ID
 ```
 

@@ -79,7 +79,7 @@ export function Page({
   return (
     <PageContext.Provider value={{ prefs, leave, advance }}>
       <HelperControls pointer={prefs.inputMethod === "pointer"}>
-        <article className={styles.screen}>
+        <article className={styles.screen} data-frame="true">
           {eyebrow && <p className={styles.eyebrow}>{eyebrow}</p>}
           <h1>{title}</h1>
           {children}
@@ -154,7 +154,7 @@ export function Panel({
   const items =
     advance && !back && !hideNavigation ? [...actions, advance] : actions;
   const exit = !hideNavigation && (back ?? leave);
-  const compact = prefs.inputMethod === "gaze";
+  const compact = true;
   const paged = compact && items.length + Number(Boolean(exit)) > 4;
   const size = exit ? 2 : 3;
   const pages = Math.max(1, Math.ceil(items.length / size));

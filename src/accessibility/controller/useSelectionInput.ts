@@ -5,7 +5,7 @@ import {
   type LocalPreferences,
   type Services,
 } from "../../contracts";
-import { configureInputTiming, inputAdapters } from "../registry";
+import { configureInputTiming, inputAdaptersFor } from "../registry";
 
 /** Bind the chosen adapter to the lifetime of this service provider. */
 export function useSelectionInput({ selection, preferences }: Services) {
@@ -16,7 +16,7 @@ export function useSelectionInput({ selection, preferences }: Services) {
     let mounted = true;
 
     function apply(prefs: LocalPreferences) {
-      const next = inputAdapters.find(
+      const next = inputAdaptersFor(preferences).find(
         (adapter) => adapter.method === prefs.inputMethod,
       );
       const nextDuration =

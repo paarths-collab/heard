@@ -7,6 +7,19 @@ Firebase plan: the project stays on the free Spark plan. No Cloud Functions. `ge
 
 ## Amendments
 
+### A17 — Patient-controlled adaptation (user request, 23 November 2026)
+
+Reuse relevant replies the communicator actually selected and label their selection counts. An optional local communication profile holds an explicitly chosen reply style and at most six patient-confirmed preference/routine notes with relevance cues. A helper may draft a note, but it is saved only through a confirmation step. Do not infer permanent preferences from family speech, merely displayed suggestions or a one-time yes/no answer. Allow review, removal and reset. Keep alternatives available and let current question constraints override past habits. Profile data stays per-account on this device; guest data lasts only for the session. Sharing notes/style with cloud AI requires its own explicit permission in addition to cloud-text consent. This is contextual retrieval/prompting, not model training or clinical validation.
+
+### A16 — Natural conversation (user request, 23 November 2026)
+
+An explicitly started Conversation session continuously listens to the family member and requests reply suggestions after each transcribed utterance. Do not require the communicator's name or a separate request for predictions. Record next question also treats its one utterance as intended for the communicator. This overrides the name-gating requirement in §7/T14. Keep microphone off until selected, visibly indicate capture, enforce session limits and existing consent, pause capture during speech output, and resume afterward. Only a confirmed patient selection may speak or be learned. Place replies beside the conversation controls before the phrase library and alphabet on the pointer board.
+
+### A15 — Next.js migration (user request, 22 November 2026)
+
+Use Next.js App Router and React 19 for the application entry and build. The communication board runs on the client, retaining its existing navigation and browser services. Export static pages to `out/` for Firebase Hosting. Generate the offline worker with Workbox after the Next.js build. Firebase, consent, selection confirmation, account isolation and accessibility requirements continue to apply.
+
+
 ### A1 — Caregiver pairing without Cloud Functions (replaces v1.2 §6 "Caregiver pairing", the `pairingInvites` collection and the `functions/` folder)
 
 Cloud Functions require the paid Blaze plan, so pairing uses an unguessable link checked by Firestore Security Rules.

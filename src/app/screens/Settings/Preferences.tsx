@@ -5,8 +5,7 @@ import type {
   LocalPreferences,
   PrivacyMode,
 } from "../../../contracts";
-import { inputAdapters } from "../../../accessibility/registry";
-import { clearHistory } from "../../../storage";
+import { inputAdaptersFor } from "../../../accessibility/registry";
 import { useServices } from "../../services/ServicesProvider";
 import { Panel, usePage, useOperation, usePreferenceChange } from "./Panel";
 
@@ -20,6 +19,49 @@ export function Privacy() {
   const { prefs } = usePage();
   const change = usePreferenceChange();
   const [choosing, setChoosing] = useState(false);
+  const [permission, setPermission] = useState<"cloudText" | "cloudAudio">();
+  if (permission)
+    return (
+      <Panel
+        title={
+          permission === "cloudText"
+            ? "Allow cloud text?"
+            : "Allow cloud audio?"
+        }
+        hideNavigation
+        busy={change.busy}
+        notice={change.notice}
+        actions={[
+          { label: "Cancel", run: () => setPermission(undefined) },
+          {
+            label:
+              permission === "cloudText"
+                ? "Allow cloud text"
+                : "Allow cloud audio",
+            run: () =>
+              change.run(async () => {
+                const current = await preferences.get();
+                if (current.privacyMode === "private")
+                  throw new Error("Choose a cloud mode first.");
+                await preferences.update({
+                  consent: { ...current.consent, [permission]: true },
+                });
+                setPermission(undefined);
+              }, "Could not save permission. Please retry."),
+          },
+        ]}
+      >
+        <p>
+          {permission === "cloudText"
+            ? "Google’s AI may receive your question or abbreviation, configured name, the part of the day, up to three recent utterances, five approved phrases and three selected replies."
+            : "Short microphone recordings may be sent to Google’s AI for transcription. The app does not save audio or transcripts in Firestore."}
+        </p>
+        <p>
+          You can turn this off here at any time. Text and audio permissions are
+          separate.
+        </p>
+      </Panel>
+    );
   if (choosing)
     return (
       <Panel
@@ -65,9 +107,9 @@ export function Privacy() {
               : " off"),
           disabled: prefs.privacyMode === "private",
           run: () =>
-            change.save({
-              consent: { ...prefs.consent, [key]: !prefs.consent[key] },
-            }),
+            prefs.consent[key]
+              ? change.save({ consent: { ...prefs.consent, [key]: false } })
+              : setPermission(key),
         })),
       ]}
     >
@@ -75,24 +117,15 @@ export function Privacy() {
         Current mode · <strong>{modes[prefs.privacyMode]}</strong>
       </p>
       <p>
-        Cloud text lets Google’s AI receive your question or abbreviation,
-        configured name, up to three recent utterances, five approved phrases
-        and three previously selected replies.
+        Private keeps processing on this device. Cloud text and audio each need
+        separate permission. We explain what is shared before you enable either.
       </p>
-      <p>
-        Cloud audio lets Google’s AI receive short microphone recordings from a
-        listening session to turn speech into text.
-      </p>
-      {prefs.privacyMode === "private" && (
-        <p>
-          Choose Smart Hybrid or Cloud Enhanced to enable a cloud permission.
-        </p>
-      )}
     </Panel>
   );
 }
 
 export function History() {
+  const { selectedResponses } = useServices();
   const { prefs } = usePage();
   const change = usePreferenceChange();
   const [confirm, setConfirm] = useState(false);
@@ -109,7 +142,7 @@ export function History() {
             label: "Confirm delete history",
             run: () =>
               change.run(async () => {
-                await clearHistory();
+                await selectedResponses.clear();
                 setMessage("History deleted.");
                 setConfirm(false);
               }, "Could not delete history. Try again."),
@@ -155,6 +188,7 @@ export function Input() {
   const navigate = useNavigate();
   const location = useLocation();
   const op = useOperation();
+  const inputAdapters = inputAdaptersFor(preferences);
   const active = inputAdapters.find(
     (item) => item.method === prefs.inputMethod,
   );

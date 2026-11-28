@@ -1,0 +1,11 @@
+.editor label {
+  display: grid;
+  gap: var(--space-1);
+  margin-block: var(--space-2);
+  font-weight: 600;
+}
+.editor textarea {
+  width: 100%;
+  min-height: var(--tile-min);
+  resize: vertical;
+}

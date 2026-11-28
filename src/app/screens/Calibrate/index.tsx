@@ -1,5 +1,5 @@
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { inputAdapters } from "../../../accessibility/registry";
+import { inputAdaptersFor } from "../../../accessibility/registry";
 import { useServices } from "../../services/ServicesProvider";
 import { useKeyboardPreferences } from "../Keyboard/useKeyboardPreferences";
 import { HelperControls, Page, Panel, useOperation } from "../Settings/Panel";
@@ -18,6 +18,7 @@ export default function Calibrate() {
         <p role="status">Opening calibration…</p>
       </>
     );
+  const inputAdapters = inputAdaptersFor(preferences);
   const adapter = inputAdapters.find((item) => item.method === method);
   const Calibration = adapter?.CalibrationComponent;
   const back = () =>

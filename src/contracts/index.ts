@@ -7,3 +7,4 @@ export * from "./storage";
 export * from "./conversation";
 export * from "./events";
 export * from "./services";
+export * from "./alerts";

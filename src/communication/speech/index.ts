@@ -145,10 +145,13 @@ export class BrowserSpeechService implements SpeechService {
       ]);
       request.signal.throwIfAborted();
       const voiceId = options.voiceId ?? prefs.voiceId;
-      const voice =
+      let voice =
         voiceId == null
           ? voices.find((item) => item.localService)
           : voices.find((item) => item.voiceURI === voiceId);
+      if (!probe && navigator.onLine === false && !voice?.localService) {
+        voice = voices.find((item) => item.localService);
+      }
       if (!voice)
         throw new Error("The requested English voice is unavailable.");
       if (!voice.localService && (probe || prefs.privacyMode === "private")) {
@@ -196,6 +199,9 @@ export class BrowserSpeechService implements SpeechService {
         if (signal.aborted) return;
         started = true;
         this.setSpeaking(true);
+        clearTimeout(timer);
+        // Some browser voices omit onend. Release the microphone pause on failure.
+        timer = setTimeout(expired, probe ? 15000 : Math.max(30000, utterance.text.length * 250 / utterance.rate));
       };
       utterance.onend = () => {
         if (probe && !started)
@@ -204,8 +210,11 @@ export class BrowserSpeechService implements SpeechService {
       };
       utterance.onerror = (event) =>
         reject(new Error(`Speech synthesis failed: ${event.error}`));
-      // A broken voice may never report a terminal event for the short sample.
-      if (probe) timer = setTimeout(() => this.stop(), 15000);
+      const expired = () => {
+        reject(new Error("Speech playback timed out. Select the phrase again or choose another voice in Settings."));
+        synth.cancel();
+      };
+      timer = setTimeout(expired, 15000);
       synth.speak(utterance);
     }).finally(() => {
       clearTimeout(timer);

@@ -45,7 +45,7 @@ export function useAbbreviation(
   useLayoutEffect(() => {
     inputs.current = { phrases, history };
   }, [phrases, history]);
-  const run = useRef<() => void>();
+  const run = useRef<(() => void) | undefined>(undefined);
   useLayoutEffect(() => {
     if (!eligible) return;
     const controller = new AbortController();

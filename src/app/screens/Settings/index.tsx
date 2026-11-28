@@ -1,6 +1,11 @@
+import { useContext } from "react";
+import { AppUpdateContext } from "../../pwa/UpdateContext";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useKeyboardPreferences } from "../Keyboard/useKeyboardPreferences";
 import { Page, Panel } from "./Panel";
+import styles from "./settings.module.css";
+import { PhrasePictures } from "./PhrasePictures";
+import { Personalization } from "./Personalization";
 import { Caregivers } from "./Caregivers";
 import {
   Gesture,
@@ -12,7 +17,7 @@ import {
 import { setupSteps, Topic } from "./Topics";
 
 const groups: Record<string, readonly string[]> = {
-  Profile: ["Account", "Names", "Language"],
+  Profile: ["Account", "Names", "Language", "Phrase pictures"],
   "Devices and voice": [
     "Camera",
     "Microphone",
@@ -28,7 +33,7 @@ const groups: Record<string, readonly string[]> = {
     "Neutral dwell time",
     "Four-target keyboard",
   ],
-  "Privacy and AI": ["Privacy", "On-device AI", "History"],
+  "Privacy and AI": ["Privacy", "On-device AI", "History", "Personalization"],
   Caregivers: ["Add caregiver", "Active caregivers"],
 };
 const timings: Record<string, RangeSetting> = {
@@ -40,6 +45,7 @@ const timings: Record<string, RangeSetting> = {
 };
 
 export default function Settings() {
+  const applyUpdate = useContext(AppUpdateContext);
   const prefs = useKeyboardPreferences();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -71,8 +77,16 @@ export default function Settings() {
         return <Gesture />;
       case "Four-target keyboard":
         return <Layout />;
+      case "Phrase pictures":
+        return (
+          <div className={styles.pictureSettings}>
+            <PhrasePictures />
+          </div>
+        );
       case "History":
         return <History />;
+      case "Personalization":
+        return <Personalization />;
       case "Add caregiver":
       case "Active caregivers":
         return <Caregivers invite={name === "Add caregiver"} />;
@@ -87,6 +101,9 @@ export default function Settings() {
               })),
               ...(name === "Privacy and AI"
                 ? [{ label: "AI Dashboard", run: () => navigate("/ai") }]
+                : []),
+              ...(home && applyUpdate
+                ? [{ label: "Update available. Reload now", run: applyUpdate }]
                 : []),
               ...(home && needsSetup
                 ? [

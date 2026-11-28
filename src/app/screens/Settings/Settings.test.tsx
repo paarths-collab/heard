@@ -1,10 +1,19 @@
+import { flushSync } from "react-dom";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { renderScreen } from "../../layout/testScreen";
-import * as storage from "../../../storage";
 
 async function choose(label: string) {
   await act(async () => {
+    for (
+      let page = 0;
+      page < 8 && !screen.queryByRole("button", { name: label });
+      page++
+    ) {
+      const more = screen.queryByRole("button", { name: "More options" });
+      if (!more) break;
+      flushSync(() => fireEvent.click(more));
+    }
     fireEvent.click(screen.getByRole("button", { name: label }));
   });
 }
@@ -32,11 +41,14 @@ it("keeps text and audio off in Private and requires an independent selection fo
     consent: off,
   });
   await choose("Cloud audio off");
+  expect((await preferences.get()).consent).toEqual(off);
+  await choose("Allow cloud audio");
   expect((await preferences.get()).consent).toEqual({
     cloudText: false,
     cloudAudio: true,
   });
   await choose("Cloud text off");
+  await choose("Allow cloud text");
   await choose("Cloud audio on");
   expect((await preferences.get()).consent).toEqual({
     cloudText: true,
@@ -50,24 +62,22 @@ it("keeps text and audio off in Private and requires an independent selection fo
   });
 });
 
-it("keeps history on cancel, then clears learned replies and word patterns after confirmation", async () => {
-  await storage.localStore.selectedResponses.record("Yes, please.");
-  await storage.ngramModel.save("learned");
-  const remove = vi.spyOn(storage, "clearHistory");
-  const { preferences } = await renderScreen("/settings?section=History");
+it("keeps history on cancel, then clears the current account's history after confirmation", async () => {
+  const { preferences, selectedResponses } = await renderScreen(
+    "/settings?section=History",
+  );
+  await selectedResponses.record("Yes, please.");
+  const remove = vi.spyOn(selectedResponses, "clear");
   await choose("History on");
   expect((await preferences.get()).historyEnabled).toBe(false);
   await choose("Delete history");
   await choose("Cancel");
   expect(remove).not.toHaveBeenCalled();
-  expect(await storage.ngramModel.load()).toBe("learned");
+  expect(await selectedResponses.topRelevant("", 5)).toHaveLength(1);
   await choose("Delete history");
   await choose("Confirm delete history");
   expect(remove).toHaveBeenCalledOnce();
-  expect(await storage.localStore.selectedResponses.topRelevant("", 5)).toEqual(
-    [],
-  );
-  expect(await storage.ngramModel.load()).toBeNull();
+  expect(await selectedResponses.topRelevant("", 5)).toEqual([]);
   expect(screen.getByText("History deleted.")).toBeVisible();
 });
 
@@ -82,6 +92,7 @@ it("pages gaze controls and keeps a return target on every privacy panel", async
   gazeAt("Cloud Enhanced");
   await act(async () => {});
   gazeAt("Cloud audio off");
+  gazeAt("Allow cloud audio");
   await act(async () => {});
   expect(await preferences.get()).toMatchObject({
     privacyMode: "cloudEnhanced",
@@ -97,6 +108,7 @@ it("opens the AI Dashboard through the gaze settings menu", async () => {
   const { gazeAt } = await renderScreen("/settings", { inputMethod: "gaze" });
   gazeAt("More options");
   gazeAt("Privacy and AI");
+  gazeAt("More options");
   gazeAt("More options");
   gazeAt("AI Dashboard");
   expect(screen.getByRole("heading", { name: "AI Dashboard" })).toBeVisible();
@@ -241,4 +253,25 @@ it("measures microphone input locally and closes the audio context and tracks on
     if (original) Object.defineProperty(navigator, "mediaDevices", original);
     else Reflect.deleteProperty(navigator, "mediaDevices");
   }
+});
+
+it("lets the user speak a picture-only phrase and keeps its accessible name", async () => {
+  const { speech } = await renderScreen("/settings?section=Phrase+pictures");
+  await choose("Show pictures only");
+  await choose("Choose a phrase");
+  await choose("Thank you.");
+  await choose("Choose a symbol");
+  await choose("🎵 Music");
+  await choose("Back");
+  await choose("Back");
+  await choose("Back");
+  await choose("Back");
+  await choose("Home");
+  await choose("More");
+  const card = screen.getByRole("button", { name: "Thank you." });
+  expect(card).toHaveTextContent("🎵");
+  expect(card).not.toHaveTextContent("Thank you.");
+  expect(speech.spoken).toEqual([]);
+  await choose("Thank you.");
+  expect(speech.spoken).toEqual(["Thank you."]);
 });

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { SelectableTile, useSection } from "../../../accessibility/components";
 import type { InputMethod } from "../../../contracts";
 import { useServices } from "../../services/ServicesProvider";
@@ -33,6 +33,19 @@ export function KeyboardSection({
   const { selection } = useServices();
   const { focused, active, backFocused } = useSection({ id, label });
   const region = useRef<HTMLElement>(null);
+  const [page, setPage] = useState(0);
+  const content = tiles.filter((tile) => tile.label !== "Back");
+  const returnTile = tiles.find((tile) => tile.label === "Back");
+  const paged = tiles.length > 4;
+  const size = returnTile ? 2 : 3;
+  const pages = Math.ceil(content.length / size);
+  const visible = paged
+    ? [
+        ...content.slice((page % pages) * size, ((page % pages) + 1) * size),
+        { label: "More options", activate: () => setPage((page + 1) % pages) },
+        ...(returnTile ? [returnTile] : []),
+      ]
+    : tiles;
   useLayoutEffect(() => {
     if (active && (method === "switch" || method === "head")) {
       region.current?.scrollIntoView?.({ block: "nearest" });
@@ -81,7 +94,7 @@ export function KeyboardSection({
         </span>
       </h2>
       <div className={styles.keys} data-gaze={method === "gaze"}>
-        {tiles.map((tile, i) => (
+        {visible.map((tile, i) => (
           <SelectableTile
             key={i}
             id={id + "-" + i}

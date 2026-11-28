@@ -8,7 +8,7 @@ export async function openTracker(
   const { default: webgazer } = await import("webgazer");
   signal.throwIfAborted();
   webgazer.params.faceMeshSolutionPath =
-    import.meta.env.BASE_URL + "mediapipe/face_mesh";
+    "/mediapipe/face_mesh";
   webgazer.saveDataAcrossSessions(save);
   if (!save) await webgazer.clearData();
   signal.throwIfAborted();

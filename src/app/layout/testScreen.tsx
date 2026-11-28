@@ -4,7 +4,9 @@ import { expect } from "vitest";
 import {
   FakeAIService,
   FakeSpeechService,
+  InMemoryConversationStore,
   InMemoryEvaluationRepo,
+  InMemoryHelpAlerts,
   InMemoryPhraseRepo,
   InMemoryPreferencesRepo,
   InMemorySelectedResponsesRepo,
@@ -29,6 +31,8 @@ export async function renderScreen(
     events: new SimpleEventBus(),
     evaluation: new InMemoryEvaluationRepo(),
     ai: new FakeAIService(),
+    alerts: new InMemoryHelpAlerts(),
+    conversation: new InMemoryConversationStore(),
   };
   services.selection.setCooldownMs(0);
   const view = render(

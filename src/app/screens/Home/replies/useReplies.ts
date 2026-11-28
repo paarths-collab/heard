@@ -21,6 +21,14 @@ import {
 } from "../../../../communication/predict";
 import { usePhrases } from "../../../../firebase/hooks";
 import { useServices } from "../../../services/ServicesProvider";
+import {
+  communicationProfile,
+  personalReplies,
+  relevantNotes,
+  styleLabels,
+} from "../../../../communication/predict/personalization";
+import type { SelectedResponse } from "../../../../contracts/storage";
+import { meaningIndex } from "../../../../communication/predict/semantic";
 
 type Phase =
   | "ready"
@@ -29,6 +37,7 @@ type Phase =
   | "model-unavailable"
   | "network-unavailable"
   | "permission-required"
+  | "timed-out"
   | "error";
 
 const noPhrases: Phrase[] = [];
@@ -38,12 +47,13 @@ interface ReplyRequest {
   mode: LocalPreferences["privacyMode"];
   cloudText: boolean;
   historyEnabled: boolean;
+  profileKey: string;
 }
 
 interface Generation {
   request: ReplyRequest;
   phase: Phase;
-  history: Suggestion[];
+  history: SelectedResponse[];
   generated?: Suggestion[];
 }
 
@@ -85,6 +95,19 @@ export function useReplies(prefs: LocalPreferences | undefined) {
   const mode = prefs?.privacyMode;
   const cloudText = prefs?.consent.cloudText;
   const historyEnabled = prefs?.historyEnabled;
+  const profile = communicationProfile(prefs?.communicationProfile);
+  const profileUsed =
+    mode === "private" ||
+    (mode === "smartHybrid" && !cloudText) ||
+    (cloudText && profile.shareWithCloud);
+  const noteCount = relevantNotes(question, profile).length;
+  const profileSummary =
+    profile.style === "default" && noteCount === 0
+      ? ""
+      : profileUsed
+        ? `${styleLabels[profile.style]} style · ${noteCount} relevant confirmed ${noteCount === 1 ? "note" : "notes"}`
+        : "Notes and style kept out of hybrid/cloud prompts.";
+  const profileKey = JSON.stringify(profile);
   const request = useMemo(() => {
     if (
       mode &&
@@ -93,10 +116,10 @@ export function useReplies(prefs: LocalPreferences | undefined) {
       question.trim() &&
       (snapshot.lastQuestion?.addressed || manual?.snapshot === snapshot)
     ) {
-      return { snapshot, mode, cloudText, historyEnabled };
+      return { snapshot, mode, cloudText, historyEnabled, profileKey };
     }
     return null;
-  }, [snapshot, manual, question, mode, cloudText, historyEnabled]);
+  }, [snapshot, manual, question, mode, cloudText, historyEnabled, profileKey]);
 
   const approved = usePhrases();
   const phrases = approved.loading ? noPhrases : approved.phrases;
@@ -122,19 +145,24 @@ export function useReplies(prefs: LocalPreferences | undefined) {
     if (!request) return;
     const controller = new AbortController();
     const { signal } = controller;
+    let deadline: ReturnType<typeof setTimeout> | undefined;
     const current = () =>
       !signal.aborted && conversation.getState() === snapshot;
     async function generate(request: ReplyRequest) {
-      let history: Suggestion[] = [];
+      let history: SelectedResponse[] = [];
       try {
+        deadline = setTimeout(() => {
+          if (!current()) return;
+          controller.abort();
+          setGeneration({ request, phase: "timed-out", history });
+        }, 30000);
         const selected = await (request.historyEnabled
-          ? selectedResponses.topRelevant(question, 3).catch(() => [])
+          ? selectedResponses.topRelevant(question, 20).catch(() => [])
           : []);
         if (!current()) return;
-        history = relevantForPrompt(question, selected, 3).map(({ text }) => ({
-          text,
-          origin: "history",
-        }));
+        // Keyword matches first, then past choices related in meaning, on this device.
+        history = await meaningIndex().relevant(question, selected, 3);
+        if (!current()) return;
         setGeneration({ request, phase: "generating", history });
         const result = await ai.generateReplies(
           {
@@ -158,10 +186,15 @@ export function useReplies(prefs: LocalPreferences | undefined) {
       } catch (error) {
         if (current())
           setGeneration({ request, phase: failure(error), history });
+      } finally {
+        clearTimeout(deadline);
       }
     }
     void generate(request);
-    return () => controller.abort();
+    return () => {
+      clearTimeout(deadline);
+      controller.abort();
+    };
   }, [ai, conversation, selectedResponses, question, request, snapshot]);
 
   const current = generation?.request === request ? generation : undefined;
@@ -174,12 +207,13 @@ export function useReplies(prefs: LocalPreferences | undefined) {
       requested: !!request,
       replyToLast,
       phase: current?.phase ?? (request ? "generating" : "ready"),
+      profileSummary: request ? profileSummary : "",
       suggestions: mergeSuggestions({
-        saved: [...saved, ...(current?.history ?? [])],
+        saved: personalReplies(question, saved, current?.history ?? []),
         ai: current?.generated,
       }),
     }),
-    [question, request, current, saved, replyToLast],
+    [question, request, current, saved, replyToLast, profileSummary],
   );
   return view;
 }

@@ -12,11 +12,14 @@ import {
   type SelectedResponse,
 } from "../contracts/storage";
 
+import type { PictureEntry } from "./phrasePictures";
+
 export const DATABASE_NAME = "communication-assistant-local";
 export const SINGLETON_KEY = "current";
 export const EVENT_LIMIT = 5000;
 
 interface LocalSchema extends DBSchema {
+  phrasePictures: { key: string; value: PictureEntry };
   localPreferences: { key: string; value: LocalPreferences };
   selectedResponses: { key: string; value: SelectedResponse };
   ngramModel: { key: string; value: string };
@@ -39,12 +42,15 @@ export async function writeStores<
 }
 
 export async function openLocalDatabase(name: string) {
-  const db = await openDB<LocalSchema>(name, 1, {
-    upgrade(db) {
-      db.createObjectStore("localPreferences");
-      db.createObjectStore("selectedResponses");
-      db.createObjectStore("ngramModel");
-      db.createObjectStore("localEvaluation", { autoIncrement: true });
+  const db = await openDB<LocalSchema>(name, 2, {
+    upgrade(db, oldVersion) {
+      if (oldVersion < 1) {
+        db.createObjectStore("localPreferences");
+        db.createObjectStore("selectedResponses");
+        db.createObjectStore("ngramModel");
+        db.createObjectStore("localEvaluation", { autoIncrement: true });
+      }
+      db.createObjectStore("phrasePictures");
     },
     blocking() {
       db.close();

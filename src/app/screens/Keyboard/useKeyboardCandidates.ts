@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { SelectedResponse, Suggestion } from "../../../contracts";
+import type { SelectedResponse } from "../../../contracts";
 import {
   buildKeyboardIndex,
   localCandidates,
@@ -49,9 +49,7 @@ export function useKeyboardCandidates(
     phrases,
     historyEnabled ? history : emptyHistory,
   );
-  const candidates = useMemo<
-    (KeyboardCandidate & { source?: Suggestion })[]
-  >(() => {
+  const candidates = useMemo<KeyboardCandidate[]>(() => {
     if (!eligible) return localCandidates(text, index);
     const saved = index.initials
       .byInitials(text)

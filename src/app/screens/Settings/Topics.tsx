@@ -2,6 +2,7 @@ import { Account, Names } from "./Identity";
 import { MediaTest, Model, Voice } from "./DeviceTests";
 import { Input, Privacy } from "./Preferences";
 import { Panel } from "./Panel";
+import { SetupGetToKnowMe } from "./Personalization";
 
 export const setupSteps = [
   "Account",
@@ -13,6 +14,7 @@ export const setupSteps = [
   "Input method",
   "On-device AI",
   "Privacy",
+  "Get to know me",
 ] as const;
 export type SetupStep = (typeof setupSteps)[number];
 
@@ -48,5 +50,7 @@ export function Topic({
       return <Model />;
     case "Privacy":
       return <Privacy />;
+    case "Get to know me":
+      return <SetupGetToKnowMe next={next} />;
   }
 }

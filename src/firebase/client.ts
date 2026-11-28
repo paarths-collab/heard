@@ -1,6 +1,8 @@
+import { publicEnv } from "../config/env";
 import { initializeApp, type FirebaseApp } from "firebase/app";
 import {
   initializeAppCheck,
+  CustomProvider,
   ReCaptchaEnterpriseProvider,
   type AppCheck,
 } from "firebase/app-check";
@@ -17,38 +19,42 @@ import {
   persistentMultipleTabManager,
 } from "firebase/firestore";
 
-function initializeClient(env: ImportMetaEnv) {
+function initializeClient(env: typeof publicEnv) {
   const required = [
-    "VITE_FIREBASE_API_KEY",
-    "VITE_FIREBASE_AUTH_DOMAIN",
-    "VITE_FIREBASE_PROJECT_ID",
-    "VITE_FIREBASE_APP_ID",
+    "NEXT_PUBLIC_FIREBASE_API_KEY",
+    "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN",
+    "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
+    "NEXT_PUBLIC_FIREBASE_APP_ID",
   ];
-  const debug = env.VITE_APPCHECK_DEBUG === "true";
-  if (!debug) required.push("VITE_RECAPTCHA_ENTERPRISE_SITE_KEY");
-  const missing = required.filter((key) => !env[key]?.trim());
+  const debug = env.NEXT_PUBLIC_APPCHECK_DEBUG === "true";
+  const emulators = env.NEXT_PUBLIC_USE_EMULATORS === "true";
+  if (emulators && !env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.startsWith("demo-")) {
+    throw new Error("Local emulators require a demo- Firebase project ID.");
+  }
+  if (!debug && !emulators) required.push("NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY");
+  const missing = required.filter((key) => !env[key as keyof typeof env]?.trim());
   if (missing.length) {
     throw new Error(
-      `Set ${missing.join(", ")} in the Vite environment and restart the app.`,
+      `Set ${missing.join(", ")} in the app environment and restart the app.`,
     );
   }
 
   const app = initializeApp({
-    apiKey: env.VITE_FIREBASE_API_KEY,
-    authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
-    projectId: env.VITE_FIREBASE_PROJECT_ID,
-    appId: env.VITE_FIREBASE_APP_ID,
-    messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-    storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
+    apiKey: env.NEXT_PUBLIC_FIREBASE_API_KEY,
+    authDomain: env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+    projectId: env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+    appId: env.NEXT_PUBLIC_FIREBASE_APP_ID,
+    messagingSenderId: env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+    storageBucket: env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
   });
-  if (debug) {
+  if (debug && !emulators) {
     // The SDK generates and prints a per-browser token.
     Object.assign(self, { FIREBASE_APPCHECK_DEBUG_TOKEN: true });
   }
   const appCheck = initializeAppCheck(app, {
-    provider: new ReCaptchaEnterpriseProvider(
-      env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY || "debug-only",
-    ),
+    provider: emulators
+      ? new CustomProvider({getToken: async()=>({token:"local-emulator-only",expireTimeMillis:Date.now()+60*60*1000})})
+      : new ReCaptchaEnterpriseProvider(env.NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY || "debug-only"),
     isTokenAutoRefreshEnabled: true,
   });
   const auth = initializeAuth(app, {
@@ -60,7 +66,7 @@ function initializeClient(env: ImportMetaEnv) {
       tabManager: persistentMultipleTabManager(),
     }),
   });
-  if (env.VITE_USE_EMULATORS === "true") {
+  if (emulators) {
     connectAuthEmulator(auth, "http://127.0.0.1:9099");
     connectFirestoreEmulator(db, "127.0.0.1", 8080);
   }
@@ -69,7 +75,7 @@ function initializeClient(env: ImportMetaEnv) {
 
 function startClient() {
   try {
-    return { client: initializeClient(import.meta.env), error: null };
+    return { client: initializeClient(publicEnv), error: null };
   } catch (cause) {
     return {
       client: null,

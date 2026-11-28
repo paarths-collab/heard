@@ -2,7 +2,7 @@ import { InferenceMode } from "firebase/ai";
 import { AIError, type Consent, type PrivacyMode } from "../contracts/ai";
 
 /** Every kind of model call. Text tasks match `AITask`. */
-export type GatedTask = "replies" | "abbreviation" | "transcription" | "fast-path";
+export type GatedTask = "replies" | "next-word" | "abbreviation" | "transcription" | "fast-path";
 
 /** Routing for abbreviation expansion in Smart Hybrid (T02 gate default: device first). */
 export type AbbreviationRouting = "device-first" | "cloud-first";

@@ -1,11 +1,28 @@
 :root {
-  color-scheme: dark;
-  --color-background: #101418;
-  --color-surface: #202830;
-  --color-text: #f5f7fa;
-  --color-border: #aab8c5;
-  --color-focus: #ffdf70;
-  --color-dwell-progress: #64e6cf;
+  --color-board-mint: #bceadf;
+  --color-board-lavender: #ddd0f7;
+  --color-board-peach: #ffd9b8;
+  --color-board-yellow: #f8e795;
+  --color-board-blue: #cce7ff;
+  --color-board-purple: #eadcf4;
+  --color-board-rose: #ffd9df;
+  color-scheme: light;
+  --color-background: #f8f7f2;
+  --color-surface: #fffefa;
+  --color-text: #23342d;
+  --color-border: #53665b;
+  --color-rule: #c3cfc7;
+  --color-muted: #4c6257;
+  --color-focus: #075c51;
+  --color-dwell-progress: #005e52;
+  --color-message: #e3eee4;
+  --color-primary: #294f42;
+  /* Help alerts: at least 6.8:1 on the alert surface, message and white backgrounds. */
+  --color-alert: #9a1b1b;
+  --color-alert-surface: #fde4e1;
+  --color-on-primary: #ffffff;
+  --radius-panel: 1.1rem;
+  --radius-control: 1rem;
   --space-1: 0.5rem;
   --space-2: 1rem;
   --space-3: 1.5rem;
@@ -16,23 +33,13 @@
   --focus-ring: 3px solid var(--color-focus);
 }
 
-:root[data-theme="light"] {
-  color-scheme: light;
-  --color-background: #ffffff;
-  --color-surface: #f0f4f8;
-  --color-text: #121820;
-  --color-border: #52606d;
-  --color-focus: #704000;
-  --color-dwell-progress: #006458;
-}
 
 body {
   margin: 0;
   background: var(--color-background);
   color: var(--color-text);
   font:
-    var(--font-size-body) / 1.5 system-ui,
-    sans-serif;
+    var(--font-size-body) / 1.5 "Atkinson Hyperlegible Next", system-ui, sans-serif;
 }
 
 main {
@@ -48,3 +55,62 @@ h1 {
   outline: var(--focus-ring);
   outline-offset: 3px;
 }
+
+/* A shared palette follows every route, dialog and native form control. */
+:where(button) { --control-color: var(--color-board-mint); }
+:where(button:nth-child(5n + 2)) { --control-color: var(--color-board-lavender); }
+:where(button:nth-child(5n + 3)) { --control-color: var(--color-board-peach); }
+:where(button:nth-child(5n + 4)) { --control-color: var(--color-board-yellow); }
+:where(button:nth-child(5n)) { --control-color: var(--color-board-blue); }
+:where(button) {
+  background: var(--control-color);
+  color: var(--color-text);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+  padding: var(--space-2);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+:where(button:disabled, button[aria-disabled="true"]) {
+  background: #eceee7;
+  color: #58665d;
+  border-style: dashed;
+  cursor: default;
+}
+:where(a) { color: var(--color-focus); text-underline-offset: 0.2em; }
+:where(input, textarea, select) {
+  box-sizing: border-box;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  accent-color: var(--color-dwell-progress);
+}
+:where(input[type="checkbox"], input[type="radio"], input[type="range"]) { padding: 0; }
+:where(progress, meter) { accent-color: var(--color-dwell-progress); }
+:where(table) { border-collapse: collapse; background: var(--color-surface); }
+:where(th) { background: var(--color-board-blue); }
+:where(th, td) { padding: var(--space-1); border-bottom: 1px solid var(--color-rule); text-align: start; }
+:where(tbody tr:nth-child(even)) { background: #f0f5ee; }
+:where([role="dialog"], main > section) {
+  box-sizing: border-box;
+  max-width: 76rem;
+  margin-inline: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-panel);
+  padding: var(--space-3);
+}
+:where([role="alert"]) {
+  padding: var(--space-2);
+  background: var(--color-board-peach);
+  border-inline-start: 4px solid #925227;
+  border-radius: 0.75rem;
+  color: var(--color-text);
+}
+@media (max-width: 38rem) { main { padding: var(--space-2); } }
+@media (prefers-contrast: more) { :root { --color-rule: #53665b; } }
+@media (forced-colors: active) { :where(button, input, select, textarea) { border-color: ButtonText; } }

@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { NewPhrase } from "../../../contracts";
+import { homeButton } from "../../layout/testNavigation";
 import { renderScreen } from "../../layout/testScreen";
 
 const seed: NewPhrase[] = Array.from({ length: 6 }, (_, i) => ({
@@ -10,46 +11,54 @@ const seed: NewPhrase[] = Array.from({ length: 6 }, (_, i) => ({
   displayOrder: i,
 }));
 
-it("browses saved categories four phrases at a time and repeats the chosen library phrase on Home", async () => {
+it("browses every category and phrase through bounded panels and repeats the selected phrase on Home", async () => {
   const { speech, selectedResponses, ai, phrases } = await renderScreen(
     "/",
     {},
     seed,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Phrase Library" }));
+  const choose = (name: string) =>
+    fireEvent.click(screen.getByRole("button", { name }));
+  fireEvent.click(homeButton("Phrase Library"));
   await act(async () => {});
-  for (const name of ["Essentials", "Daily Needs", "Social", "Custom"])
-    expect(screen.getByRole("region", { name })).toBeVisible();
-  const daily = within(screen.getByRole("region", { name: "Daily Needs" }));
-  expect(daily.getAllByRole("button", { name: /Daily phrase/ })).toHaveLength(
-    4,
+  choose("Daily Needs");
+  expect(screen.getAllByRole("button", { name: /Daily phrase/ })).toHaveLength(
+    2,
   );
-  expect(daily.getByRole("button", { name: "Previous" })).toHaveAttribute(
+  choose("More options");
+  expect(screen.getByRole("button", { name: "Daily phrase 4" })).toBeVisible();
+  choose("Page controls");
+  expect(screen.getByRole("button", { name: "Previous" })).toHaveAttribute(
     "aria-disabled",
     "true",
   );
-  fireEvent.click(daily.getByRole("button", { name: "Next" }));
+  choose("Next");
   expect(screen.getByText("Page 2 of 2")).toBeVisible();
+  choose("Page controls");
   expect(screen.getByRole("button", { name: "Next" })).toHaveAttribute(
     "aria-disabled",
     "true",
   );
+  choose("Back to phrases");
   expect(speech.spoken).toEqual([]);
-  fireEvent.click(screen.getByRole("button", { name: "Daily phrase 6" }));
+  choose("Daily phrase 6");
   await act(async () => {});
   expect(await selectedResponses.topRelevant("", 10)).toMatchObject([
     { text: "Daily phrase 6", count: 1 },
   ]);
-  fireEvent.click(screen.getByRole("button", { name: "Previous" }));
-  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  choose("Page controls");
+  choose("Previous");
+  choose("Page controls");
+  choose("Next");
   await act(async () => {
     for (const phrase of phrases.list().slice(4))
       await phrases.remove(phrase.id);
   });
   expect(screen.getByRole("button", { name: "Daily phrase 1" })).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Home" }));
+  choose("Categories");
+  choose("Home");
   await act(async () => {});
-  fireEvent.click(screen.getByRole("button", { name: "Repeat last" }));
+  fireEvent.click(homeButton("Repeat last"));
   await act(async () => {});
   expect(
     within(screen.getByRole("region", { name: "Speaking display" })).getByText(
@@ -92,6 +101,7 @@ it("can select a repository phrase when the browser reports offline", async () =
   const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
   try {
     const { speech, ai } = await renderScreen("/phrases", {}, seed);
+    fireEvent.click(screen.getByRole("button", { name: "Daily Needs" }));
     fireEvent.click(screen.getByRole("button", { name: "Daily phrase 1" }));
     await act(async () => {});
     expect(speech.spoken).toEqual(["Daily phrase 1"]);

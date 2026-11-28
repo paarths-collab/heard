@@ -3,6 +3,7 @@ import { useSection } from "../../../accessibility/components";
 import { useAuth } from "../../../firebase";
 import { Button, sectionId, useControl } from "./controls";
 import { PhraseManager } from "./PhraseManager";
+import { HelpAlerts } from "./HelpAlerts";
 import {
   watchMemberships,
   profileName,
@@ -94,6 +95,7 @@ function Profiles({ uid }: { uid: string }) {
   return (
     <>
       {removed && <p role="alert">{removedMessage}</p>}
+      <HelpAlerts profileIds={members.active} />
       {members.active.length ? (
         <ProfilePicker
           ids={members.active}

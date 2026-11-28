@@ -53,14 +53,11 @@ it("creates one profile and six pinned seeds atomically, then remembers the prof
   ]);
   expect(seeds).toHaveLength(6);
   const ids = seeds.map(([ref]) => ref.id);
-  expect(ids.slice(0, 4)).toEqual(["q1", "q2", "q3", "q4"]);
-  expect(ids.slice(4)).toEqual([
-    expect.stringMatching(/^p_/),
-    expect.stringMatching(/^p_/),
-  ]);
   expect(new Set(ids).size).toBe(6);
   expect(seeds.slice(4).map(([, p]) => p.text)).toEqual(["Yes", "No"]);
   seeds.forEach(([ref, p], displayOrder) => {
+    expect(ref.id).toMatch(/^p_/);
+    expect(p).not.toHaveProperty("code");
     expect(ref.path).toBe("/profiles/owner/phrases/" + ref.id);
     expect(p).toMatchObject({
       category: "essentials",

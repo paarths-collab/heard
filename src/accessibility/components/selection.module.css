@@ -4,9 +4,9 @@
   min-width: var(--tile-min);
   min-height: var(--tile-min);
   padding: var(--space-4) var(--space-2);
-  border: 2px solid var(--color-border);
-  border-radius: var(--space-1);
-  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--control-color, var(--color-board-mint));
   color: var(--color-text);
   font: inherit;
 }
@@ -18,6 +18,8 @@
 
 .tile[aria-disabled="true"] {
   border-style: dashed;
+  background: #eceee7;
+  color: #58665d;
 }
 
 .progress {

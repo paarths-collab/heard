@@ -33,6 +33,12 @@ it("operates all three four-tile sections through the provider and releases regi
   );
   fireEvent(
     yes,
+    new MouseEvent("pointerover", { clientX: 10, clientY: 10, bubbles: true }),
+  );
+  act(() => vi.advanceTimersByTime(1500));
+  expect(lastSelection).not.toHaveTextContent("Yes (pointer)");
+  fireEvent(
+    yes,
     new MouseEvent("pointermove", { clientX: 10, clientY: 10, bubbles: true }),
   );
   act(() => vi.advanceTimersByTime(1500));

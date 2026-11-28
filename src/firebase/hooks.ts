@@ -13,7 +13,6 @@ import { firebaseError, getFirebase } from "./client";
 import { ensureCommunicatorProfile, type Profile } from "./profile";
 
 export function useAuth() {
-  const { preferences } = useServices();
   const [state, setState] = useState<{
     user: User | null;
     loading: boolean;
@@ -35,8 +34,7 @@ export function useAuth() {
         getFirebase().auth,
         new GoogleAuthProvider(),
       );
-      if (role === "communicator")
-        await ensureCommunicatorProfile(user, preferences);
+      if (role === "communicator") await ensureCommunicatorProfile(user);
       return user;
     },
     signOut: () => signOut(getFirebase().auth),
@@ -46,7 +44,6 @@ export function useAuth() {
 /** Subscribe to the owner's profile, or a specified profile after caregiver pairing. */
 export function useProfile(profileId?: string) {
   const { user, loading: authLoading, error: authError } = useAuth();
-  const { preferences } = useServices();
   const uid = user?.uid;
   const id = profileId ?? uid;
   const [state, setState] = useState<{
@@ -70,7 +67,7 @@ export function useProfile(profileId?: string) {
         const data = snapshot.data({ serverTimestamps: "estimate" });
         if (!data && !profileId && !snapshot.metadata.fromCache) {
           // Recover if setup was interrupted between authentication and profile creation.
-          void ensureCommunicatorProfile(user, preferences).catch(fail);
+          void ensureCommunicatorProfile(user).catch(fail);
           return;
         }
         const profile: Profile | null = data
@@ -91,7 +88,7 @@ export function useProfile(profileId?: string) {
       active = false;
       stop();
     };
-  }, [id, preferences, profileId, user]);
+  }, [id, profileId, user]);
   const current = state?.uid === uid && state?.id === id ? state : undefined;
   return {
     profile: current?.profile ?? null,

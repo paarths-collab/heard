@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Heard: architecture (video slide S7)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* 16:9 slide for screen recording. Open in Chrome full screen (F11 / Ctrl+Cmd+F). */
+  :root {
+    --bg: #f8f7f2;
+    --surface: #fffefa;
+    --text: #23342d;
+    --muted: #4c6257;
+    --rule: #c3cfc7;
+    --primary: #294f42;
+    --device: #bceadf;
+    --cloud: #cce7ff;
+    --firebase: #ffd9b8;
+    --safe: #ddd0f7;
+    --alert: #9a1b1b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #1d2a25; }
+  body { display: grid; place-items: center; font-family: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif; color: var(--text); }
+  .slide {
+    width: min(100vw, calc(100vh * 16 / 9));
+    aspect-ratio: 16 / 9;
+    background: var(--bg);
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: 3.2% 4%;
+    gap: 2.4%;
+    font-size: min(1.45vw, 2.6vh);
+  }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 2em; }
+  h1 { margin: 0; font-size: 2.3em; letter-spacing: -0.01em; }
+  h1 span { color: var(--primary); }
+  .tagline { margin: 0; color: var(--muted); font-size: 1.05em; }
+  .flow {
+    display: grid;
+    grid-template-columns: 1.05fr auto 1.25fr auto 1fr;
+    align-items: stretch;
+    gap: 1.4%;
+  }
+  .column { display: grid; gap: 0.7em; align-content: start; }
+  .column h2 { margin: 0 0 0.1em; font-size: 0.82em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .card {
+    background: var(--surface);
+    border: 2px solid var(--rule);
+    border-radius: 1em;
+    padding: 0.75em 0.95em;
+    line-height: 1.3;
+  }
+  .card strong { display: block; font-size: 1.05em; }
+  .card small { display: block; margin-top: 0.2em; color: var(--muted); font-size: 0.82em; }
+  .device { background: var(--device); border-color: transparent; }
+  .cloud { background: var(--cloud); border-color: transparent; }
+  .firebase { background: var(--firebase); border-color: transparent; }
+  .safe { background: var(--safe); border-color: transparent; }
+  .hub {
+    background: var(--primary);
+    color: #fff;
+    border-radius: 1.1em;
+    padding: 1em 1.1em;
+    display: grid;
+    gap: 0.75em;
+    align-content: start;
+  }
+  .hub h2 { color: #d6eee6; }
+  .hub .title { font-size: 1.3em; font-weight: 700; margin: 0; }
+  .hub code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.85em; }
+  .modes { display: grid; gap: 0.45em; }
+  .mode { display: grid; grid-template-columns: 8.6em 1fr; gap: 0.6em; align-items: center; background: rgb(255 255 255 / 0.1); border-radius: 0.7em; padding: 0.45em 0.7em; }
+  .mode b { font-size: 0.95em; }
+  .mode span { font-size: 0.82em; color: #e7f3ee; }
+  .badges { display: flex; gap: 0.5em; flex-wrap: wrap; }
+  .badge { font-size: 0.8em; font-weight: 700; padding: 0.25em 0.7em; border-radius: 999px; background: #fff; color: var(--primary); }
+  .badge.cloud-badge { background: var(--cloud); color: #13364f; }
+  .arrow { display: grid; place-items: center; color: var(--muted); }
+  .arrow svg { width: 2.6em; height: 2.6em; }
+  .gate { font-size: 0.82em; color: #e7f3ee; border-top: 1px solid rgb(255 255 255 / 0.25); padding-top: 0.6em; }
+  footer {
+    display: flex; justify-content: space-between; align-items: center; gap: 1em;
+    border-top: 2px solid var(--rule); padding-top: 0.9em; font-size: 0.95em;
+  }
+  .rules { display: flex; gap: 1.6em; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+  .rules li::before { content: ""; display: inline-block; width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--primary); margin-right: 0.5em; vertical-align: 0.08em; }
+  .rules li.help::before { background: var(--alert); }
+  .end { font-weight: 700; color: var(--primary); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main class="slide" aria-label="Heard architecture">
+  <header>
+    <h1><span>Heard</span></h1>
+    <p class="tagline">Your words, your choice, your voice.</p>
+  </header>
+
+  <section class="flow">
+    <div class="column">
+      <h2>In the browser</h2>
+      <div class="card device"><strong>Selection controller</strong><small>Pointer dwell · head movement + gesture · switch scanning · experimental webcam gaze</small></div>
+      <div class="card device"><strong>Listening</strong><small>Microphone, on-device speech recognition where available</small></div>
+      <div class="card device"><strong>Personal memory, on this device</strong><small>Chosen replies · confirmed preferences · reply style (IndexedDB)</small></div>
+      <div class="card safe"><strong>Speech only after selection</strong><small>Saved phrases and keyboard work with no network and no model</small></div>
+    </div>
+
+    <div class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div>
+
+    <div class="hub">
+      <h2>Firebase AI Logic · hybrid inference</h2>
+      <p class="title">One SDK, one request, two places it can run</p>
+      <div class="modes">
+        <div class="mode"><b>Private</b><span><code>ONLY_ON_DEVICE</code> · Gemini Nano in Chrome, nothing leaves</span></div>
+        <div class="mode"><b>Smart Hybrid</b><span><code>PREFER_ON_DEVICE</code> · device first, cloud Gemini if needed</span></div>
+        <div class="mode"><b>Cloud Enhanced</b><span><code>ONLY_IN_CLOUD</code> · for devices without a local model</span></div>
+      </div>
+      <div class="badges"><span class="badge">Device AI</span><span class="badge cloud-badge">Cloud AI</span><span class="badge">from the SDK's inferenceSource</span></div>
+      <p class="gate">Every call passes one consent gate. Cloud text, cloud audio and personal notes each need their own permission.</p>
+    </div>
+
+    <div class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div>
+
+    <div class="column">
+      <h2>Firebase</h2>
+      <div class="card cloud"><strong>Gemini in the cloud</strong><small>Via AI Logic, only with consent</small></div>
+      <div class="card firebase"><strong>Cloud Firestore</strong><small>Approved phrases and help alerts, with an offline cache. Never audio or transcripts.</small></div>
+      <div class="card firebase"><strong>Authentication · App Check</strong><small>Google sign-in per person · reCAPTCHA Enterprise</small></div>
+      <div class="card firebase"><strong>Hosting · Security Rules</strong><small>Caregiver pairing checked by rules alone, no server code</small></div>
+    </div>
+  </section>
+
+  <footer>
+    <ul class="rules">
+      <li>Learns only from replies the person chose</li>
+      <li class="help">"I need help" reaches paired family phones</li>
+      <li>Works offline for saved phrases</li>
+    </ul>
+    <span class="end">[HOSTING_URL]</span>
+  </footer>
+</main>
+</body>
+</html>

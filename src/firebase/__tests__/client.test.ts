@@ -4,6 +4,7 @@ const calls = vi.hoisted(() => ({
   app: vi.fn(() => ({})),
   appCheck: vi.fn(() => ({})),
   provider: vi.fn(class {}),
+  localProvider: vi.fn(class {}),
   auth: vi.fn(() => ({})),
   db: vi.fn(() => ({})),
   authEmulator: vi.fn(),
@@ -15,6 +16,7 @@ vi.mock("firebase/app", () => ({ initializeApp: calls.app }));
 vi.mock("firebase/app-check", () => ({
   initializeAppCheck: calls.appCheck,
   ReCaptchaEnterpriseProvider: calls.provider,
+  CustomProvider: calls.localProvider,
 }));
 vi.mock("firebase/auth", () => ({
   browserLocalPersistence: "local",
@@ -38,27 +40,30 @@ afterEach(() => {
 
 function configure() {
   for (const key of ["API_KEY", "APP_ID", "AUTH_DOMAIN", "PROJECT_ID"])
-    vi.stubEnv(`VITE_FIREBASE_${key}`, "test");
+    vi.stubEnv(`NEXT_PUBLIC_FIREBASE_${key}`, "test");
 }
 
 it("reports missing variables and makes no Firebase calls", async () => {
-  vi.stubEnv("VITE_FIREBASE_API_KEY", "");
+  vi.stubEnv("NEXT_PUBLIC_FIREBASE_API_KEY", "");
   const { appCheckReady, firebaseApp, firebaseError } =
     await import("../client");
   expect(firebaseApp).toBeNull();
-  expect(firebaseError?.message).toContain("VITE_FIREBASE_API_KEY");
+  expect(firebaseError?.message).toContain("NEXT_PUBLIC_FIREBASE_API_KEY");
   await expect(appCheckReady).rejects.toBe(firebaseError);
   expect(calls.app).not.toHaveBeenCalled();
 });
 
 it("installs App Check before Auth and multi-tab Firestore, then attaches emulators", async () => {
   configure();
-  vi.stubEnv("VITE_APPCHECK_DEBUG", "true");
-  vi.stubEnv("VITE_USE_EMULATORS", "true");
+  vi.stubEnv("NEXT_PUBLIC_APPCHECK_DEBUG", "true");
+  vi.stubEnv("NEXT_PUBLIC_USE_EMULATORS", "true");
+  vi.stubEnv("NEXT_PUBLIC_FIREBASE_PROJECT_ID", "demo-client-test");
   const { getFirebase, firebaseApp, appCheckReady } = await import("../client");
   const { appCheck, auth, db } = getFirebase();
   expect(await appCheckReady).toBe(appCheck);
-  expect(self).toHaveProperty("FIREBASE_APPCHECK_DEBUG_TOKEN", true);
+  expect(self).not.toHaveProperty("FIREBASE_APPCHECK_DEBUG_TOKEN");
+  expect(calls.localProvider).toHaveBeenCalledOnce();
+  expect(calls.provider).not.toHaveBeenCalled();
   expect(calls.app).toHaveBeenCalledBefore(calls.appCheck);
   expect(calls.appCheck).toHaveBeenCalledBefore(calls.auth);
   expect(calls.appCheck).toHaveBeenCalledBefore(calls.db);
@@ -79,13 +84,20 @@ it("installs App Check before Auth and multi-tab Firestore, then attaches emulat
 
 it("uses the configured Enterprise provider outside debug mode", async () => {
   configure();
-  vi.stubEnv("VITE_APPCHECK_DEBUG", "false");
-  vi.stubEnv("VITE_USE_EMULATORS", "false");
-  vi.stubEnv("VITE_RECAPTCHA_ENTERPRISE_SITE_KEY", "fixture");
+  vi.stubEnv("NEXT_PUBLIC_APPCHECK_DEBUG", "false");
+  vi.stubEnv("NEXT_PUBLIC_USE_EMULATORS", "false");
+  vi.stubEnv("NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY", "fixture");
   const { appCheckReady } = await import("../client");
   await appCheckReady;
   expect(calls.provider).toHaveBeenCalledWith("fixture");
   expect(self).not.toHaveProperty("FIREBASE_APPCHECK_DEBUG_TOKEN");
   expect(calls.authEmulator).not.toHaveBeenCalled();
   expect(calls.dbEmulator).not.toHaveBeenCalled();
+});
+
+ it("rejects an emulator shortcut for a non-demo project before initializing Firebase", async()=>{
+  configure(); vi.stubEnv("NEXT_PUBLIC_USE_EMULATORS","true");
+  const {firebaseError}=await import("../client");
+  expect(firebaseError?.message).toContain("demo-");
+  expect(calls.app).not.toHaveBeenCalled();
 });

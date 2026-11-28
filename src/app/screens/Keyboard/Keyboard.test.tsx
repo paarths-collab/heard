@@ -19,6 +19,8 @@ import {
 } from "../../../contracts/fakes";
 import { ServicesProvider } from "../../services/ServicesProvider";
 import Keyboard from "./index";
+import { keyboardNavigator } from "./testNavigation";
+let showRow: (name: string) => void;
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -67,7 +69,7 @@ async function setup(
     act(() => vi.advanceTimersByTime(600));
   }
   // Wait for the real adapter's highlight. The test never moves the controller's focus.
-  function scan(label: string, level: "section" | "target" = "target") {
+  function scanOne(label: string, level: "section" | "target" = "target") {
     for (let step = 0; step < 12; step++) {
       const state = selection.getState();
       const focused =
@@ -82,9 +84,18 @@ async function setup(
     }
     throw new Error(`Scan never reached ${level} ${label}`);
   }
-  function click(label: string) {
-    fireEvent.click(screen.getByRole("button", { name: label }));
-    act(() => vi.advanceTimersByTime(600));
+  const navigation = keyboardNavigator((label) => {
+    if (prefs.inputMethod === "switch") scanOne(label);
+    else {
+      fireEvent.click(screen.getByRole("button", { name: label }));
+      act(() => vi.advanceTimersByTime(600));
+    }
+  });
+  showRow = navigation.row;
+  const click = navigation.choose;
+  function scan(label: string, level: "section" | "target" = "target") {
+    if (level === "section") navigation.row(label);
+    else navigation.choose(label);
   }
   return {
     selection,
@@ -100,11 +111,14 @@ async function setup(
 }
 
 const draft = () => screen.getByRole("region", { name: "Composition" });
-const row = (name: string) => within(screen.getByRole("region", { name }));
+const row = (name: string) => {
+  showRow(name);
+  return within(screen.getByRole("region", { name }));
+};
 
 it.each([
   [true, 19],
-  [false, 15],
+  [false, 19],
 ] as const)(
   "types iwgtb by switch with compact=%s in %i typing selections",
   async (compact, typingSelections) => {
@@ -124,7 +138,7 @@ it.each([
     ] as const) {
       scan("Letters", "section");
       scan(group);
-      if (compact && subset !== letter) scan(subset);
+      if (subset !== letter) scan(subset);
       scan(letter);
     }
     expect(draft()).toHaveTextContent(/^iwgtb$/);
@@ -133,7 +147,7 @@ it.each([
     scan("Speak");
     await act(async () => {});
     expect(log).toEqual([
-      { type: "message-completed", selections: typingSelections + 2 },
+      { type: "message-completed", selections: typingSelections + 3 },
     ]);
     expect(speech.spoken).toEqual(["iwgtb"]);
     expect(await history.topRelevant("", 1)).toMatchObject([
@@ -160,10 +174,7 @@ it("resolves q1 through switch scanning and learns only when Speak is confirmed"
   scan("1");
   expect(draft()).toHaveTextContent(/^q1$/);
   const phrase = "I want to go to the washroom.";
-  expect(row("Predictions").getAllByRole("button")[0]).toHaveAccessibleName(
-    "q1 · " + phrase,
-  );
-  scan("Predictions", "section");
+  expect(screen.getByRole("button", { name: "q1 · " + phrase })).toBeVisible();
   scan("q1 · " + phrase);
   expect(draft()).toHaveTextContent(phrase);
   expect(speech.spoken).toEqual([]);
@@ -173,7 +184,7 @@ it("resolves q1 through switch scanning and learns only when Speak is confirmed"
   await act(async () => {});
   expect(speech.spoken).toEqual([phrase]);
   expect(await history.topRelevant("", 1)).toMatchObject([{ text: phrase }]);
-  expect(log).toEqual([{ type: "message-completed", selections: 12 }]);
+  expect(log).toEqual([{ type: "message-completed", selections: 14 }]);
 });
 
 it("shows four prediction slots, ranks local initials, pages results and completes a word in context", async () => {
@@ -190,7 +201,7 @@ it("shows four prediction slots, ranks local initials, pages results and complet
   const { click, speech, expand } = await setup({}, phrases);
   expect(
     row("Predictions").getAllByRole("button", { name: "No suggestion" }),
-  ).toHaveLength(4);
+  ).toHaveLength(3);
   click("H–N");
   click("I");
   expect(row("Predictions").getAllByRole("button")[0]).toHaveAccessibleName(
@@ -230,9 +241,10 @@ it("preserves draft and selection count across both routes and supports Delete a
   click("Delete");
   click("Speak");
   await act(async () => {});
-  expect(log).toEqual([{ type: "message-completed", selections: 8 }]);
+  expect(log).toEqual([{ type: "message-completed", selections: 17 }]);
   click("Clear");
   expect(draft()).toHaveTextContent("Your message");
+  showRow("Editing");
   expect(screen.getByRole("button", { name: "Speak" })).toHaveAttribute(
     "aria-disabled",
     "true",
@@ -263,12 +275,10 @@ it("keeps gaze to four targets, handles Back at either letter depth and types si
   gaze("H–N");
   gaze("N");
   expect(draft()).toHaveTextContent(/^n$/);
-  gaze("Editing");
   gaze("Numbers");
   gaze("6–8");
   gaze("Back");
   expect(draft()).toHaveTextContent(/^n$/);
-  gaze("Editing");
   gaze("Numbers");
   gaze("3–5");
   gaze("4");
@@ -316,12 +326,11 @@ it.each([true, false])(
       scan("Letters", "section");
       scan(group);
       scanAll();
-      if (compact)
-        for (const subset of subsets) {
-          scan(subset);
-          scanAll();
-          scan("Back");
-        }
+      for (const subset of subsets) {
+        scan(subset);
+        scanAll();
+        scan("Back");
+      }
       scan("Back");
     }
     for (const digits of ["0–2", "3–5", "6–8"]) {
@@ -355,7 +364,7 @@ it("retains the draft and effort on speech failure and counts only new selection
   click("Speak");
   await act(async () => {});
   expect(log).toEqual([
-    { type: "message-completed", selections: 4 },
+    { type: "message-completed", selections: 8 },
     { type: "message-completed", selections: 1 },
   ]);
   expect(await history.topRelevant("", 5)).toEqual([]);
@@ -370,7 +379,7 @@ it("adds a new word to local predictions after successful speech and keeps it ac
   click("B");
   expect(
     row("Predictions").getAllByRole("button", { name: "No suggestion" }),
-  ).toHaveLength(4);
+  ).toHaveLength(3);
   click("Speak");
   await act(async () => {});
   expect(await history.topRelevant("", 1)).toMatchObject([{ text: "a b" }]);
@@ -396,7 +405,7 @@ it("counts an abandoned switch row and excludes focus advances and disabled conf
   scan("Editing", "section");
   scan("Speak");
   await act(async () => {});
-  expect(log).toEqual([{ type: "message-completed", selections: 7 }]);
+  expect(log).toEqual([{ type: "message-completed", selections: 8 }]);
 });
 
 it("keeps selections made during playback for the next completed message", async () => {
@@ -416,11 +425,11 @@ it("keeps selections made during playback for the next completed message", async
   click("B");
   expect(log).toEqual([]);
   await act(async () => finish());
-  expect(log).toEqual([{ type: "message-completed", selections: 3 }]);
+  expect(log).toEqual([{ type: "message-completed", selections: 7 }]);
   expect(await history.topRelevant("", 1)).toMatchObject([{ text: "a" }]);
   click("Speak");
   await act(async () => {});
-  expect(log.at(-1)).toEqual({ type: "message-completed", selections: 3 });
+  expect(log.at(-1)).toEqual({ type: "message-completed", selections: 8 });
   expect(await history.topRelevant("ab", 5)).toEqual(
     expect.arrayContaining([expect.objectContaining({ text: "ab" })]),
   );

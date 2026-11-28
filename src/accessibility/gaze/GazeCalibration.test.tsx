@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import webgazer from "webgazer";
 import { ServicesProvider } from "../../app/services/ServicesProvider";
 import { InMemoryPreferencesRepo } from "../../contracts/fakes";
-import { inputAdapters } from "../registry";
+import { inputAdaptersFor } from "../registry";
 import { SelectionController } from "../controller/SelectionController";
 import { HeadControlAdapter } from "../head/HeadControlAdapter";
 import { pixels, trainingPoints, validationPoints } from "./geometry";
@@ -29,7 +29,7 @@ vi.mock("webgazer", () => ({
   },
 }));
 
-const gaze = inputAdapters.find((adapter) => adapter.method === "gaze")!;
+const gaze = inputAdaptersFor(new InMemoryPreferencesRepo()).find((adapter) => adapter.method === "gaze")!;
 const Calibration = gaze.CalibrationComponent!;
 const stopTrack = vi.fn();
 beforeEach(() => {

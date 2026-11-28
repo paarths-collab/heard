@@ -1,3 +1,4 @@
+import type { PictureEntry } from "./phrasePictures";
 import { Emitter } from "../contracts/fakes/emitter";
 import { SimpleEventBus } from "../contracts/fakes/SimpleEventBus";
 import type { EventBus } from "../contracts/events";
@@ -11,7 +12,6 @@ import {
   type SelectedResponsesRepo,
 } from "../contracts/storage";
 import {
-  DATABASE_NAME,
   EVENT_LIMIT,
   openLocalDatabase,
   writeStores,
@@ -37,17 +37,43 @@ function withDefaults(current?: Partial<LocalPreferences>): LocalPreferences {
 }
 
 /** All repositories share a connection, or one session's memory when opening fails. */
-export function createLocalStorage(name = DATABASE_NAME) {
+export function createLocalStorage(name: string | null, initialPreferences: Partial<LocalPreferences> = {}) {
   let connection:
     Promise<Awaited<ReturnType<typeof openLocalDatabase>> | null> | undefined;
   const database = () =>
-    (connection ??= openLocalDatabase(name).catch(() => null));
+    (connection ??= name === null
+      ? Promise.resolve(null)
+      : openLocalDatabase(name).catch(() => null));
 
   const changes = new Emitter<LocalPreferences>();
-  let memoryPrefs = structuredClone(DEFAULT_PREFERENCES);
+  let memoryPrefs = withDefaults(structuredClone(initialPreferences));
   const memorySelections = new Map<string, SelectedResponse>();
   let memoryModel: string | null = null;
   const memoryEvents: EvaluationRecord[] = [];
+
+  const memoryPictures = new Map<string, PictureEntry>();
+  const pictureChanges = new Emitter<void>();
+  const phrasePictures = {
+    async list() {
+      const db = await database();
+      return db ? db.getAll("phrasePictures") : [...memoryPictures.values()];
+    },
+    async save(entry: PictureEntry) {
+      const key = entry.kind === "display" ? "display" : "phrase/" + entry.id;
+      const db = await database();
+      if (db) await db.put("phrasePictures", entry, key);
+      else memoryPictures.set(key, entry);
+      pictureChanges.emit();
+    },
+    async remove(id: string) {
+      const key = "phrase/" + id;
+      const db = await database();
+      if (db) await db.delete("phrasePictures", key);
+      else memoryPictures.delete(key);
+      pictureChanges.emit();
+    },
+    subscribe: (notify: () => void) => pictureChanges.add(notify),
+  };
 
   const preferences: PreferencesRepo = {
     async get() {
@@ -111,11 +137,7 @@ export function createLocalStorage(name = DATABASE_NAME) {
         : structuredClone([...memorySelections.values()]);
       return relevantResponses(entries, question, n);
     },
-    async clear() {
-      const db = await database();
-      if (db) await db.clear("selectedResponses");
-      else memorySelections.clear();
-    },
+    clear: clearHistory,
   };
 
   const ngramModel = {
@@ -200,6 +222,7 @@ export function createLocalStorage(name = DATABASE_NAME) {
         tx.objectStore("selectedResponses").clear(),
         tx.objectStore("ngramModel").clear(),
         tx.objectStore("localEvaluation").clear(),
+        tx.objectStore("phrasePictures").clear(),
         tx.done,
       ]);
     } else {
@@ -207,11 +230,14 @@ export function createLocalStorage(name = DATABASE_NAME) {
       memorySelections.clear();
       memoryModel = null;
       memoryEvents.length = 0;
+      memoryPictures.clear();
     }
+    pictureChanges.emit();
     changes.emit(structuredClone(defaults));
   }
 
   return {
+    phrasePictures,
     preferences,
     selectedResponses,
     evaluation,
@@ -222,8 +248,7 @@ export function createLocalStorage(name = DATABASE_NAME) {
   };
 }
 
-export const localStore = createLocalStorage();
-export const { clearHistory, clearAll, ngramModel } = localStore;
+export type LocalStore = ReturnType<typeof createLocalStorage>;
 
 // Default buses own their subscription. A provider may also receive an external bus.
 const defaultSubscriptions = new WeakMap<EventBus, EvaluationRepo>();
@@ -240,14 +265,14 @@ export function subscribeEvaluation(
   });
 }
 
-export function createStorageServices(evaluation = localStore.evaluation) {
+export function createStorageServices(store: LocalStore, evaluation = store.evaluation) {
   const events = new SimpleEventBus();
   subscribeEvaluation(events, evaluation);
   defaultSubscriptions.set(events, evaluation);
   return {
     events,
     evaluation,
-    preferences: localStore.preferences,
-    selectedResponses: localStore.selectedResponses,
+    preferences: store.preferences,
+    selectedResponses: store.selectedResponses,
   };
 }

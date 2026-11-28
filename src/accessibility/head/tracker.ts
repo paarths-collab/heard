@@ -3,7 +3,7 @@ import type { BlendshapeScores, HeadFrame } from "./gestures";
 import { yawFromMatrix } from "./gestures";
 
 /** Self-hosted MediaPipe files (spec A4), so head control works offline. */
-const MEDIAPIPE_BASE = `${import.meta.env.BASE_URL}mediapipe`;
+const MEDIAPIPE_BASE = `/mediapipe`;
 export const WASM_PATH = `${MEDIAPIPE_BASE}/wasm`;
 export const MODEL_PATH = `${MEDIAPIPE_BASE}/face_landmarker.task`;
 const TARGET_FPS = 20;

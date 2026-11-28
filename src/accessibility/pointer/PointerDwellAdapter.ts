@@ -72,8 +72,9 @@ export class PointerDwellAdapter extends BrowserInputAdapter {
 
     const events = new AbortController();
     const options = { signal: events.signal, capture: true };
+    // Layout changes can dispatch pointerover under a stationary cursor.
+    // Arm a new dwell only when the user actually moves onto the tile.
     document.addEventListener("pointermove", move, options);
-    document.addEventListener("pointerover", move, options);
     document.addEventListener("pointerout", out, options);
     document.addEventListener("pointercancel", reset, options);
     document.addEventListener("click", click, options);

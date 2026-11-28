@@ -46,6 +46,7 @@ it("requires sign-in for a fresh device, skips each optional step, and speaks a 
     "Input method",
     "On-device AI",
     "Privacy",
+    "Get to know me",
   ]) {
     expect(screen.getByRole("heading", { name: heading })).toBeVisible();
     await act(async () => {
@@ -66,4 +67,21 @@ it("requires sign-in for a fresh device, skips each optional step, and speaks a 
   });
   expect(speech.spoken).toEqual([phrase.text]);
   expect(ai.calls).toEqual({ replies: 0, abbreviation: 0, transcribe: 0 });
+});
+
+it("finishes setup from the optional Get to know me step", async () => {
+  auth.signedIn = true;
+  const { preferences } = await renderScreen("/setup?step=Get+to+know+me");
+  await preferences.update({ profileId: "owner" });
+  await act(async () => {});
+  expect(screen.getByRole("heading", { name: "Get to know me" })).toBeVisible();
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Start Get to know me" }));
+  });
+  for (const name of ["Warm", "Skip this", "Skip this", "Skip this", "Skip this", "Finish"])
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name }));
+    });
+  expect((await preferences.get()).communicationProfile?.style).toBe("warm");
+  expect(screen.getByRole("region", { name: "Essentials" })).toBeVisible();
 });

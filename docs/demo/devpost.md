@@ -20,7 +20,7 @@ Many people who cannot speak easily also cannot type easily. Conversation moves 
 
 ## What it does
 
-[PRODUCT_NAME] is a browser-based communication assistant for people who have difficulty speaking or physically selecting letters.
+Heard is a browser-based communication assistant for people who have difficulty speaking or physically selecting letters.
 
 - **Hands-free control.** The communicator selects a phrase with calibrated head movement and a mouth, brow or blink gesture, or with a single switch, without clicking. `{C1: A}` An external eye tracker that moves the pointer works through dwell selection. `{C1: A}` Webcam gaze is included as an experimental mode `{design: src/accessibility/gaze/}`; [measured accuracy `[K_ACCURACY]` `{C11: K}` — otherwise omit any accuracy statement].
 - **Replies to spoken questions.** With permission, a spoken question is transcribed by Gemini (`gemini-4-hydrogen`). `{C3: C, H}` The app suggests up to four replies based on the question and the communicator's own previously selected replies. `{C4: D}`
@@ -28,6 +28,9 @@ Many people who cannot speak easily also cannot type easily. Conversation moves 
 - **Shortened typing.** Type initials such as `iwgtb` on an accessible four-target keyboard and get full-sentence expansions like "I want to go to bed." `{C6: F}`
 - **Family phrases.** Family members pair with a single-use link or QR code, then add and pin phrases from their phone; they appear on the communicator's laptop. `{C2: B}` Shortcut codes such as `q7` call up a phrase from the keyboard. `{C2: B}`
 - **Works without the internet.** Saved phrases still load and speak with no connection, using a voice installed on the device. `{C10: J}` [On-device predictions also keep working offline, including after a reload. `{C13: G + offline AI steps 3 and 4}`]
+- **Help reaches the family.** Selecting "I need help." plays an attention tone, speaks the phrase and alerts paired family phones, which can reply "I'm on my way". `{C15: O}` The alert carries only its status and time, never the words. `{design: firestore.rules, src/firebase/alerts.ts}` A mistaken alert is cancelled with **I'm OK now**. `{C15: O}`
+- **One selection to answer.** Yes, No and One moment are offered for every question, first while AI replies are still being generated. `{C16: P}`
+- **Sounds like them from day one.** An optional two-minute "Get to know me" guide sets reply style and a few preferences, each one confirmed by the person's own selection. `{C16: P}` Only replies the person actually chose are learned. `{design: privacy-review.md item 4}` Memory is matched by meaning on the device with Transformers.js and a small open-source embedding model, so "Are you thirsty?" finds a confirmed tea preference. `{design: src/communication/predict/semantic.ts}`
 - **Without a local model.** Anyone whose browser lacks on-device AI can still use saved phrases and can opt in to cloud suggestions. `{C12: M}`
 
 ## How we built it
@@ -40,12 +43,12 @@ Many people who cannot speak easily also cannot type easily. Conversation moves 
 
 On the device the model is Chrome's built-in Gemini Nano; in the cloud it is `gemini-4-hydrogen`, set through `inCloudParams.model` from one config value. `{design: spec A6, src/ai/FirebaseAIService.ts}` Replies can be generated on-device `{C7: G}`, cloud predictions use Gemini through Firebase AI Logic `{C8: H}`, and in Smart Hybrid the request tries the device first and falls back to the cloud with consent. `{C9: I}` Each suggestion shows a **Device AI** or **Cloud AI** badge read from the SDK's reported `inferenceSource`, never guessed. `{design: src/app/components/SourceBadge/; C9: I for a live demonstration}`
 
-Audio transcription uses a separate cloud-only model instance that exists only when cloud audio consent is on; audio is never passed to the hybrid text model. `{design: spec A5; FirebaseAIService.test.ts "uses a separate cloud-only instance; audio never reaches the hybrid model"}` Prompts are bounded (the question, the configured name, up to three recent utterances, five relevant approved phrases and three selected replies), and responses are validated against a schema before display. `{design: src/ai/prompts.ts, src/ai/parse.ts}`
+Audio transcription uses a separate cloud-only model instance that exists only when cloud audio consent is on; audio is never passed to the hybrid text model. `{design: spec A5; FirebaseAIService.test.ts "uses a separate cloud-only instance; audio never reaches the hybrid model"}` Prompts are bounded (the question, the configured name, the part of the day, up to three recent utterances, five relevant approved phrases and three selected replies), and responses are validated against a schema before display. `{design: src/ai/prompts.ts, src/ai/parse.ts}`
 
 **Firebase products.** `{design: src/firebase/client.ts, firebase.json, firestore.rules}`
 
 - **Firebase AI Logic** for hybrid on-device and cloud inference.
-- **Cloud Firestore** with a persistent local cache for profiles and approved phrases, so phrases are available offline.
+- **Cloud Firestore** with a persistent local cache for profiles, approved phrases and help alerts, so phrases are available offline and an alert raised offline is sent on reconnection.
 - **Firebase Authentication** with Google sign-in for the communicator's profile and each caregiver.
 - **Firebase App Check** with reCAPTCHA Enterprise protecting AI Logic and Firestore.
 - **Firebase Hosting** for the web app.
@@ -87,7 +90,7 @@ The project runs on the free Spark plan with no Cloud Functions: caregiver pairi
 
 ## Built with
 
-React, TypeScript, Vite, Firebase AI Logic, Chrome's built-in Gemini Nano, Gemini (`gemini-4-hydrogen`), Cloud Firestore, Firebase Authentication, Firebase App Check, reCAPTCHA Enterprise, Firebase Hosting, MediaPipe Tasks Vision, WebGazer, Web Speech API, IndexedDB (`idb`), vite-plugin-pwa, Zod, Vitest, Testing Library.
+React, TypeScript, Next.js, Firebase AI Logic, Chrome's built-in Gemini Nano, Gemini (`gemini-4-hydrogen`), Cloud Firestore, Firebase Authentication, Firebase App Check, reCAPTCHA Enterprise, Firebase Hosting, MediaPipe Tasks Vision, WebGazer, Web Speech API, Transformers.js with all-MiniLM-L6-v2 (on-device memory matching), IndexedDB (`idb`), vite-plugin-pwa, Zod, Vitest, Testing Library.
 
 ## Links
 

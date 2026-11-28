@@ -97,7 +97,8 @@ export class InMemoryPhraseRepo implements PhraseRepo {
     const old = this.get(id);
     if (newCode !== null && newCode !== old.code) this.checkCode(newCode);
     const input: NewPhrase = {
-      text: old.text,
+      ...(old.photo ? { photo: old.photo } : {}),
+        text: old.text,
       category: old.category,
       pinned: old.pinned,
       displayOrder: old.displayOrder,

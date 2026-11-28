@@ -1,4 +1,5 @@
 import type { AIService } from "./ai";
+import type { HelpAlertService } from "./alerts";
 import type { ConversationStore } from "./conversation";
 import type { EventBus } from "./events";
 import type { PhraseRepo } from "./phrase";
@@ -30,4 +31,6 @@ export interface Services {
   events: EventBus;
   /** Central selection controller. */
   selection: SelectionController;
+  /** Help alerts shared with paired family members. */
+  alerts: HelpAlertService;
 }

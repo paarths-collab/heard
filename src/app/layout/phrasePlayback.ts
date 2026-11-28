@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
-import type { Services } from "../../contracts";
+import { isHelpPhrase, type Services, type SuggestionOrigin } from "../../contracts";
+import { playAttentionTone } from "../../communication/speech/attention";
 import { useServices } from "../services/ServicesProvider";
 
 // Home and Library are sibling routes. Keep their display with the provider's
@@ -9,32 +10,55 @@ function createPlayback({
   events,
   preferences,
   selectedResponses,
+  alerts,
 }: Services) {
-  let snapshot = { text: "", lastCompleted: "", error: "", historyNotice: "" };
+  let snapshot = {
+    text: "",
+    origin: "saved-phrase" as SuggestionOrigin,
+    lastCompleted: "",
+    completedOrigin: "saved-phrase" as SuggestionOrigin,
+    error: "",
+    historyNotice: "",
+    helpNotice: "",
+  };
   let request = 0;
   const listeners = new Set<() => void>();
   function update(patch: Partial<typeof snapshot>) {
     snapshot = { ...snapshot, ...patch };
     for (const listener of listeners) listener();
   }
-  async function remember(text: string) {
+  async function remember(text: string, question?: string) {
     try {
       if ((await preferences.get()).historyEnabled)
-        await selectedResponses.record(text);
+        await selectedResponses.record(text, question);
     } catch {
       update({ historyNotice: "Could not save phrase usage on this device." });
     }
   }
-  async function play(text: string, repeat: boolean) {
-    const current = ++request;
-    update({ text, error: "", historyNotice: "" });
+  async function raiseHelp() {
     try {
-      if (repeat) await speech.repeatLast();
-      else await speech.speak(text);
+      await alerts.raise();
+      update({ helpNotice: "" });
+    } catch {
+      update({ helpNotice: "Sign in to alert family too." });
+    }
+  }
+  async function play(
+    text: string,
+    origin: SuggestionOrigin,
+    repeat: boolean,
+    attention = false,
+  ) {
+    const current = ++request;
+    update({ text, origin, error: "", historyNotice: "" });
+    try {
+      if (attention) await playAttentionTone();
+      if (current !== request) return;
+      await speech.speak(text);
       if (current !== request) return;
       if (!repeat) {
-        update({ lastCompleted: text });
-        events.emit({ type: "phrase-spoken", origin: "saved-phrase" });
+        update({ lastCompleted: text, completedOrigin: origin });
+        events.emit({ type: "phrase-spoken", origin });
       }
     } catch (error) {
       if (
@@ -56,16 +80,24 @@ function createPlayback({
       };
     },
     snapshot: () => snapshot,
-    select(text: string) {
-      void remember(text);
-      void play(text, false);
+    select(
+      text: string,
+      origin: SuggestionOrigin = "saved-phrase",
+      question?: string,
+    ) {
+      void remember(text, question);
+      // Only a saved help phrase the person selected raises an alert, never an AI suggestion.
+      const help = origin === "saved-phrase" && isHelpPhrase(text);
+      if (help) void raiseHelp();
+      void play(text, origin, false, help);
     },
     stop() {
       ++request;
       speech.stop();
     },
     repeat() {
-      if (snapshot.lastCompleted) void play(snapshot.lastCompleted, true);
+      if (snapshot.lastCompleted)
+        void play(snapshot.lastCompleted, snapshot.completedOrigin, true);
     },
   };
 }

@@ -1,4 +1,7 @@
-import { Route, Routes } from "react-router-dom";
+import { useLayoutEffect } from "react";
+import { listeningSessionFor } from "../listening";
+import { useServices } from "./services/ServicesProvider";
+import { Route, Routes, useLocation } from "react-router-dom";
 import Setup from "./screens/Setup";
 import Home from "./screens/Home";
 import Keyboard from "./screens/Keyboard";
@@ -10,6 +13,12 @@ import Pair from "./screens/Pair";
 import Calibrate from "./screens/Calibrate";
 
 export default function App() {
+  const { pathname } = useLocation();
+  const session = listeningSessionFor(useServices());
+  useLayoutEffect(() => {
+    if (!["/", "/keyboard", "/phrases"].includes(pathname) && session.active)
+      session.stop();
+  }, [pathname, session]);
   return (
     <main>
       <Routes>

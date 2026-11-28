@@ -4,8 +4,10 @@ import { AIError, type Consent, type PrivacyMode } from "../contracts/ai";
 import type { AppEvent } from "../contracts/events";
 import { SimpleEventBus } from "../contracts/fakes";
 import { DEFAULT_PREFERENCES, type LocalPreferences, type PreferencesRepo } from "../contracts/storage";
+import { createEvaluationAI } from "../evaluation/runner";
 import { FirebaseAIService } from "./FirebaseAIService";
 import { assertAllowed } from "./policy";
+import { MeaningIndex, setMeaningIndex } from "../communication/predict/semantic";
 
 interface MockModel {
   params: { mode: string; inCloudParams?: { model?: string }; onDeviceParams?: unknown };
@@ -93,6 +95,79 @@ function allRequests(models: MockModel[]) {
 beforeEach(() => {
   sdk.models.length = 0;
   sdk.respond = (params) => reply(VALID, sourceFor(params.mode));
+});
+
+describe("patient-confirmed personalization", () => {
+  const profile = {
+    style: "brief" as const,
+    shareWithCloud: false,
+    notes: [
+      { id: "drink", kind: "preference" as const, cues: "tea water drink", text: "I prefer tea without sugar." },
+      { id: "music", kind: "routine" as const, cues: "music evening", text: "I listen to quiet music in the evening." },
+    ],
+  };
+  it.each([
+    ["private", false, true],
+    ["smartHybrid", false, false],
+    ["cloudEnhanced", false, false],
+    ["smartHybrid", true, true],
+    ["cloudEnhanced", true, true],
+  ] as const)("gates notes and style in %s with separate sharing %s", async (mode, shareWithCloud, included) => {
+    const { ai, preferences, emitted } = setup(mode, { cloudText: true });
+    await preferences.update({ communicationProfile: { ...profile, shareWithCloud } });
+    await ai.generateReplies(ctx);
+    const prompt = allRequests(sdk.models)[0] as string;
+    expect(prompt.includes("I prefer tea without sugar.")).toBe(included);
+    expect(prompt.includes("Reply style: brief")).toBe(included);
+    expect(prompt.includes("using its specific detail first")).toBe(included);
+    expect(prompt).not.toContain("quiet music");
+    expect(JSON.stringify(emitted)).not.toContain("sugar");
+  });
+  it("adds a note related in meaning when no keyword matches, and only on this device", async () => {
+    // Fake on-device model: thirst and drinks share one direction.
+    const axis = (text: string) => Float32Array.from(/thirsty|tea|drink/i.test(text) ? [1, 0] : [0, 1]);
+    setMeaningIndex(new MeaningIndex({ embed: async (texts) => texts.map(axis) }));
+    try {
+      const { ai, preferences, emitted } = setup("private");
+      await preferences.update({ communicationProfile: profile });
+      await ai.generateReplies({ ...ctx, question: "Are you thirsty?" });
+      const prompt = allRequests(sdk.models)[0] as string;
+      expect(prompt).toContain("I prefer tea without sugar.");
+      expect(prompt).not.toContain("quiet music");
+      expect(JSON.stringify(emitted)).not.toContain("sugar");
+    } finally {
+      setMeaningIndex(new MeaningIndex(null));
+    }
+  });
+  it("rechecks profile-sharing revocation immediately before dispatch", async () => {
+    let release!: (app: FirebaseApp) => void;
+    const ready = vi.fn(() => new Promise<FirebaseApp>((resolve) => { release = resolve; }));
+    const { ai, preferences } = setup("cloudEnhanced", { cloudText: true }, { ready });
+    await preferences.update({ communicationProfile: { ...profile, shareWithCloud: true } });
+    const pending = ai.generateReplies(ctx);
+    await vi.waitFor(() => expect(ready).toHaveBeenCalled());
+    await preferences.update({ communicationProfile: profile });
+    release({} as FirebaseApp);
+    await pending;
+    expect(allRequests(sdk.models)[0]).not.toContain("I prefer tea without sugar.");
+    expect(allRequests(sdk.models)[0]).not.toContain("Reply style: brief");
+  });
+  it("supplies relevant notes to word prediction without conflicting sentence-length instructions", async () => {
+    const { ai, preferences } = setup("private");
+    await preferences.update({ communicationProfile: profile });
+    sdk.respond = (params) => reply('{"suggestions":["tea","water"]}', sourceFor(params.mode));
+    await ai.predictNextWords("Tea or water?", "");
+    const prompt = allRequests(sdk.models)[0] as string;
+    expect(prompt).toContain("I prefer tea without sugar.");
+    expect(prompt).not.toContain("2 to 5 words");
+    expect(prompt).not.toContain("quiet music");
+  });
+  it("filters explicitly unavailable choices even when the model ignores the prompt", async () => {
+    const { ai } = setup("private");
+    sdk.respond = (params) => reply('{"suggestions":["Tea, please.","Water, please.","Juice, please."]}', sourceFor(params.mode));
+    const result = await ai.generateReplies({ ...ctx, question: "We are out of tea. Would you like water or juice?" });
+    expect(result.suggestions).toEqual(["Water, please.", "Juice, please."]);
+  });
 });
 
 describe("assertAllowed", () => {
@@ -190,6 +265,48 @@ describe("FirebaseAIService text generation", () => {
     };
     await expect(ai.generateReplies(ctx)).rejects.toMatchObject({ kind: "consent-required" });
     expect(sdk.models[0]!.generateContent).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops text and audio prepared for a previous account before dispatch", async () => {
+    let current = true;
+    const session = { signal: new AbortController().signal, isCurrent: () => current };
+    let release!: (app: FirebaseApp) => void;
+    const ready = vi.fn(() => new Promise<FirebaseApp>((resolve) => { release = resolve; }));
+    const { ai } = setup("cloudEnhanced", { cloudText: true, cloudAudio: true }, { ready, session });
+    const pending = Promise.allSettled([
+      ai.generateReplies(ctx),
+      ai.transcribe(new Blob(["fixture"], { type: "audio/webm" })),
+    ]);
+    await vi.waitFor(() => expect(ready).toHaveBeenCalled());
+    current = false;
+    release({} as FirebaseApp);
+    for (const result of await pending)
+      expect(result).toMatchObject({ status: "rejected", reason: { kind: "aborted" } });
+    expect(allRequests(sdk.models)).toEqual([]);
+  });
+
+  it("requires the account that consented even for a synthetic cloud evaluation", async () => {
+    const { preferences } = setup("cloudEnhanced", { cloudText: true });
+    const ai = createEvaluationAI("ONLY_IN_CLOUD",
+      { preferences, events: new SimpleEventBus() },
+      { signal: new AbortController().signal, isCurrent: () => false },
+    );
+    await expect(ai.generateReplies(ctx)).rejects.toMatchObject({ kind: "aborted" });
+    expect(allRequests(sdk.models)).toEqual([]);
+  });
+
+  it("aborts an outstanding cloud request when its session ends", async () => {
+    const lifetime = new AbortController();
+    const session = { signal: lifetime.signal, isCurrent: () => true };
+    const { ai, emitted } = setup("cloudEnhanced", { cloudText: true }, { session });
+    sdk.respond = () => new Promise(() => {});
+    const request = ai.generateReplies(ctx, new AbortController().signal);
+    await vi.waitFor(() => expect(allRequests(sdk.models)).toHaveLength(1));
+    const sentSignal = sdk.models[0]!.generateContent.mock.calls[0]![1].signal;
+    lifetime.abort();
+    expect(sentSignal.aborted).toBe(true);
+    await expect(request).rejects.toMatchObject({ kind: "aborted" });
+    expect(emitted).toEqual([]);
   });
 
   it("builds the prompt within the spec §8 limits and never emits prompt text", async () => {
@@ -363,4 +480,16 @@ describe("FirebaseAIService transcription", () => {
     expect(result.replies).toMatchObject({ suggestions: ["Yes, please.", "No."], inferenceSource: "IN_CLOUD" });
     expect(sdk.models.map((m) => m.params.mode)).toEqual(["only_in_cloud"]);
   });
+});
+
+it("predicts a single word from the heard question and unfinished reply using the private model", async () => {
+  sdk.respond = (params) => reply('{"suggestions":["tea","Tea","tea please","coffee"]}', sourceFor(params.mode));
+  const { ai } = setup("private");
+  const result = await ai.predictNextWords("Would you like tea or coffee?", "I'd like t");
+  expect(result).toMatchObject({ suggestions: ["tea"], inferenceSource: "ON_DEVICE" });
+  expect(sdk.models.at(-1)?.generateContent.mock.calls[0]?.[0]).toContain(JSON.stringify({
+    question: "Would you like tea or coffee?", draft: "I'd like t",
+  }));
+  const cloud = setup("cloudEnhanced", { cloudAudio: true });
+  await expect(cloud.ai.predictNextWords("Tea?", "")).rejects.toMatchObject({ kind: "consent-required" });
 });

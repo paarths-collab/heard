@@ -45,7 +45,9 @@ describe("Google sign-in", () => {
     expect(result.current.auth.loading).toBe(false);
     await result.current.auth.signIn();
     expect(sdk.popup).toHaveBeenCalledWith(sdk.auth, expect.any(sdk.provider));
-    expect(sdk.bootstrap).toHaveBeenCalledWith(sdk.user, result.current.prefs);
+    // The profile bootstrap resolves storage from the newly signed-in user,
+    // even when the popup was opened under a guest or a previous account.
+    expect(sdk.bootstrap).toHaveBeenCalledWith(sdk.user);
     await result.current.auth.signIn("caregiver");
     expect(sdk.popup).toHaveBeenCalledTimes(2);
     expect(sdk.bootstrap).toHaveBeenCalledTimes(1);

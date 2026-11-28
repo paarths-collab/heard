@@ -16,6 +16,7 @@ import {
 } from "../../../../contracts/fakes";
 import { ServicesProvider } from "../../../services/ServicesProvider";
 import Keyboard from "..";
+import { pointerKeyboard } from "../testNavigation";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -63,15 +64,12 @@ async function setup(saved: string[] = [], historyEnabled = true) {
 }
 
 function press(name: string | RegExp) {
-  fireEvent.click(screen.getByRole("button", { name }));
+  if (typeof name === "string") pointerKeyboard().choose(name);
+  else fireEvent.click(screen.getByRole("button", { name }));
 }
 
 function type(letters: string) {
   for (const letter of letters.toUpperCase()) {
-    const group = ["ABCDEFG", "HIJKLMN", "OPQRST", "UVWXYZ"].find((letters) =>
-      letters.includes(letter),
-    )!;
-    press(group[0] + "–" + group.at(-1));
     press(letter);
   }
 }
@@ -80,7 +78,10 @@ async function advance(ms: number) {
   await act(() => vi.advanceTimersByTimeAsync(ms));
 }
 
-const row = () => within(screen.getByRole("region", { name: "Predictions" }));
+const row = () => {
+  pointerKeyboard().row("Predictions");
+  return within(screen.getByRole("region", { name: "Predictions" }));
+};
 const draft = () => screen.getByRole("region", { name: "Composition" });
 const noMatch = "No match. Add another letter or spell a word.";
 
@@ -157,8 +158,13 @@ it("Predict merges with immediate local matches and pages four at a time without
     "I walk. · Saved phrase",
     "I wave. · Saved phrase",
     "I wait. · Cloud AI",
-    "I weep. · Cloud AI",
+    "More",
   ]);
+  press("More");
+  expect(
+    screen.getByRole("button", { name: "I weep. · Cloud AI" }),
+  ).toBeVisible();
+  press("Back");
   press("More Suggestions");
   expect(row().getAllByRole("button")).toHaveLength(4);
   expect(
@@ -212,4 +218,24 @@ it("offers manual spelling and retry after no valid output and skips AI for word
   await advance(800);
   expect(draft()).toHaveTextContent(/^q1$/);
   expect(expand.mock.calls.map(([abbr]) => abbr)).toEqual(["ab", "ab", "abc"]);
+});
+
+it("keeps a suggested sentence silent while correcting a single word", async () => {
+  const { speech, expand } = await setup(["Can you call Mum?"]);
+  type("cycm");
+  press("Can you call Mum? · Saved phrase");
+  press("Change a word");
+  press("More words");
+  press("4. Mum");
+  for (const letter of "Dad") {
+    press("Letters");
+    type(letter);
+  }
+  press("Use word");
+  expect(draft()).toHaveTextContent(/^Can you call Dad\?$/);
+  expect(speech.spoken).toEqual([]);
+  expect(expand).not.toHaveBeenCalled();
+  press("Speak");
+  await act(async () => {});
+  expect(speech.spoken).toEqual(["Can you call Dad?"]);
 });

@@ -29,6 +29,8 @@ export interface Suggestion {
   origin: SuggestionOrigin;
   /** Generation time for AI suggestions. */
   latencyMs?: number;
+  /** Number of confirmed past selections, when retrieved locally. */
+  selectionCount?: number;
 }
 
 /** Input to reply generation (spec §8). Callers enforce the size limits. */
@@ -85,7 +87,7 @@ export type LocalModelStatus =
   | "error";
 
 /** AI task names used in metrics. */
-export type AITask = "replies" | "abbreviation";
+export type AITask = "replies" | "abbreviation" | "next-word";
 
 /** Machine-readable reason an AI call failed. */
 export type AIErrorKind =
@@ -131,6 +133,8 @@ export interface AIService {
   ): Promise<LocalModelStatus>;
   /** Generate up to 4 reply candidates. Rejects with {@link AIError}. */
   generateReplies(ctx: ReplyContext, signal?: AbortSignal): Promise<AIResult>;
+  /** Suggest individual words for the reply being composed to a heard question. */
+  predictNextWords(question: string, draft: string, signal?: AbortSignal): Promise<AIResult>;
   /** Expand initials such as `iwgtb` into up to 4 sentences. Rejects with {@link AIError}. */
   expandAbbreviation(
     abbreviation: string,

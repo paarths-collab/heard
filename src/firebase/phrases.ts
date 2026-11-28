@@ -33,6 +33,7 @@ function readPhrase(snapshot: DocumentSnapshot): Phrase {
   return {
     id: snapshot.id,
     ...(data.code == null ? {} : { code: data.code }),
+    ...(data.photo ? { photo: data.photo } : {}),
     text: data.text,
     category: data.category,
     pinned: data.pinned,
@@ -45,6 +46,7 @@ function readPhrase(snapshot: DocumentSnapshot): Phrase {
 export function phraseFields(input: NewPhrase, uid: string) {
   return {
     ...(input.code == null ? {} : { code: input.code }),
+    ...(input.photo ? { photo: input.photo } : {}),
     text: input.text,
     category: input.category,
     pinned: input.pinned,
@@ -146,8 +148,8 @@ export class FirestorePhraseRepo implements PhraseRepo {
 
   async update(id: string, patch: PhraseUpdate) {
     const uid = this.uid();
-    const fields: Record<string, string | number | boolean> = {};
-    for (const key of ["text", "category", "pinned", "displayOrder"] as const) {
+    const fields: Record<string, string | number | boolean | null> = {};
+    for (const key of ["text", "category", "pinned", "displayOrder", "photo"] as const) {
       const value = patch[key];
       if (value !== undefined) fields[key] = value;
     }
@@ -175,6 +177,7 @@ export class FirestorePhraseRepo implements PhraseRepo {
       if ((await batch.get(target)).exists())
         throw new Error(`Phrase code already used: ${target.id}`);
       const input: NewPhrase = {
+        ...(old.photo ? { photo: old.photo } : {}),
         text: old.text,
         category: old.category,
         pinned: old.pinned,

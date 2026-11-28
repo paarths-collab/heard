@@ -8,3 +8,18 @@ dist/
 .firebase/
 *-debug.log
 coverage/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Local QA evidence and session logs may contain private data.
+.userflow/runs/
+
+# Local-only files: source archives, agent tooling and QA workspace (contains local paths).
+*.zip
+.claude/
+.userflow/
+
+# Copied from onnxruntime-web at build time (scripts/copy-ort.mjs).
+public/ort/

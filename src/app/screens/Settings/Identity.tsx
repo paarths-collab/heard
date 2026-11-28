@@ -14,7 +14,6 @@ import styles from "./settings.module.css";
 
 export function Account({ setup, next }: { setup?: boolean; next(): void }) {
   const { user, loading, signIn, signOut } = useAuth();
-  const { preferences } = useServices();
   const { prefs } = usePage();
   const op = useOperation();
   const ready = user && user.uid === prefs.profileId;
@@ -36,8 +35,7 @@ export function Account({ setup, next }: { setup?: boolean; next(): void }) {
           run: () =>
             op.run(async () => {
               if (!user) await signIn("communicator");
-              else if (!ready)
-                await ensureCommunicatorProfile(user, preferences);
+              else if (!ready) await ensureCommunicatorProfile(user);
               next();
             }, "Could not open your profile. Check your connection and try again."),
         },

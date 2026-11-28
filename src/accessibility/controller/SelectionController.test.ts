@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { configureInputTiming, inputAdapters } from "../registry";
+import { configureInputTiming, inputAdaptersFor } from "../registry";
+import { InMemoryPreferencesRepo } from "../../contracts/fakes";
 import { SelectionController } from "./SelectionController";
 
+const inputAdapters = inputAdaptersFor(new InMemoryPreferencesRepo());
 const pointer = inputAdapters.find((a) => a.method === "pointer")!;
 const scanning = inputAdapters.find((a) => a.method === "switch")!;
 

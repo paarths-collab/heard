@@ -77,12 +77,15 @@ it.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
       await vi.waitFor(() => expect(memberships?.active).toEqual(["owner"]));
       expect(await profileName("owner")).toBe("Example");
 
+      const photo = "data:image/jpeg;base64,/9j/2Q==";
+      let ownerPhoto: string | null | undefined;
       let ownerText: string | undefined;
       let metadata: SnapshotMetadata | undefined;
       stops.push(
         onSnapshot(
           doc(ownerDb, "profiles/owner/phrases/q5"),
           (snapshot) => {
+            ownerPhoto = snapshot.get("photo");
             ownerText = snapshot.get("text");
           },
           errors,
@@ -120,6 +123,13 @@ it.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
         }),
       ).rejects.toThrow(/already used/);
 
+      await repo.update("q5", { photo });
+      await vi.waitFor(() => expect(ownerPhoto).toBe(photo));
+      await expect(repo.update("q5", { photo: "https://example.org/image" })).rejects.toMatchObject({ code: "permission-denied" });
+      await expect(repo.renameCode("q5", "q6")).resolves.toMatchObject({ photo });
+      await repo.renameCode("q6", "q5");
+      await repo.update("q5", { photo: null });
+      await vi.waitFor(() => expect(ownerPhoto).toBeNull());
       await disableNetwork(caregiverDb);
       const queued = repo.update("q5", { text: "Close the window." });
       await vi.waitFor(() =>
@@ -142,6 +152,7 @@ it.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
 
       await revokeCaregiver(ownerDb, "owner", "caregiver");
       await vi.waitFor(() => expect(memberships?.active).toEqual([]));
+      await expect(repo.update("q5", { photo })).rejects.toMatchObject({code: "permission-denied"});
       await expect(repo.remove("q5")).rejects.toMatchObject({
         code: "permission-denied",
       });

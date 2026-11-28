@@ -18,7 +18,7 @@ Work on one ticket at a time. Do only what it asks.
 
 ## Stack
 
-- React 18, TypeScript (strict), Vite, npm, Node 20 or later.
+- React 19, TypeScript (strict), Next.js (App Router, static export), npm, Node 24 LTS.
 - Vitest and Testing Library for tests.
 - Firebase JS SDK, modular API only (`firebase/app`, `firebase/ai`, `firebase/firestore`, `firebase/auth`, `firebase/app-check`).
 - `idb` for IndexedDB.
@@ -63,7 +63,7 @@ npm run build
 ## Secrets
 
 - Never commit `.env*` files (except `.env.example`), App Check debug tokens or service-account keys.
-- Firebase web config comes from `VITE_` environment variables listed in `.env.example`.
+- Firebase web config comes from `NEXT_PUBLIC_` environment variables listed in `.env.example`.
 
 ## Licence
 

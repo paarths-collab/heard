@@ -7,7 +7,7 @@ import styles from "./settings.module.css";
 export function MediaTest({ camera }: { camera: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const meter = useRef<HTMLMeterElement>(null);
-  const cleanup = useRef<() => void>();
+  const cleanup = useRef<(() => void) | undefined>(undefined);
   const [active, setActive] = useState(false);
   const [message, setMessage] = useState("");
   const stop = useCallback(() => {

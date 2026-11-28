@@ -53,9 +53,10 @@ export function CloudConsentDialog({ sectionId, compact, onClose }: Props) {
       <h3 id="cloud-consent-title">Allow cloud text predictions?</h3>
       <p id="cloud-consent-text">
         Smart Hybrid tries on-device AI first. For cloud predictions, the app
-        may send your configured name, the question, up to three recent
-        utterances, up to five relevant approved phrases, and up to three
-        previously selected replies to Google’s AI service. Microphone uploads
+        may send your configured name, the question, the part of the day
+        (such as evening), up to three recent utterances, up to five relevant
+        approved phrases, and up to three previously selected replies to
+        Google’s AI service. Microphone uploads
         have a separate consent setting.
       </p>
       {failed && (

@@ -18,6 +18,8 @@ export interface Phrase {
   code?: string;
   /** Exact text shown and spoken. */
   text: string;
+  /** Small JPEG chosen by the paired caregiver for this phrase. */
+  photo?: string | null;
   /** Group the phrase is listed under. */
   category: PhraseCategory;
   /** Pinned phrases appear in the Home "Essentials" section. */
@@ -38,7 +40,7 @@ export type NewPhrase = Omit<Phrase, "id" | "updatedAt" | "updatedBy">;
 
 /** Fields that `PhraseRepo.update` may change. Use `renameCode` for codes. */
 export type PhraseUpdate = Partial<
-  Pick<Phrase, "text" | "category" | "pinned" | "displayOrder">
+  Pick<Phrase, "text" | "category" | "pinned" | "displayOrder" | "photo">
 >;
 
 /** Reads and writes the profile's approved phrases. */

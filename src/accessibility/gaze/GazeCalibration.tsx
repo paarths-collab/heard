@@ -58,9 +58,9 @@ export default function GazeCalibration({
   const [threshold, setThreshold] = useState(80);
   const [result, setResult] = useState<Score>();
   const [error, setError] = useState("");
-  const run = useRef<AbortController>();
+  const run = useRef<AbortController | undefined>(undefined);
   const tracker =
-    useRef<Awaited<ReturnType<GazeAdapter["beginCalibration"]>>>();
+    useRef<Awaited<ReturnType<GazeAdapter["beginCalibration"]>> | undefined>(undefined);
   const samples = useRef<(Point | null)[][]>([]);
   const collecting = useRef<number | null>(null);
   const size = useRef({ width: 0, height: 0 });

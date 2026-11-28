@@ -7,6 +7,20 @@ import type { InputMethod } from "./selection";
 export type HeadSelectGesture =
   "mouthOpen" | "browRaise" | "longBlink" | "neutralDwell";
 
+/** Explicitly chosen by the communicator, never inferred from unselected text. */
+export interface CommunicationProfile {
+  style: "default" | "brief" | "warm";
+  notes: {
+    id: string;
+    kind: "preference" | "routine";
+    /** Words describing when this note is relevant. */
+    cues: string;
+    text: string;
+  }[];
+  /** Separate opt-in, effective only alongside cloud-text consent. */
+  shareWithCloud: boolean;
+}
+
 /**
  * Private on-device preferences (spec §11 `localPreferences`). Stored in
  * IndexedDB only.
@@ -43,6 +57,8 @@ export interface LocalPreferences {
   listeningSessionMinutes: number;
   /** Learn from selected replies. Default true. */
   historyEnabled: boolean;
+  /** Optional for existing installations. Local, account-specific and editable. */
+  communicationProfile?: CommunicationProfile;
   /** Communicator's name, used to detect addressed questions. */
   displayName: string;
   /** Alternate names and recogniser spellings. */

@@ -54,3 +54,7 @@
   height: 100%;
   background: var(--color-dwell-progress);
 }
+
+.dashboard table { border: 1px solid var(--color-rule); }
+.dashboard th { background: var(--color-board-blue); color: var(--color-text); }
+.dashboard tbody tr:nth-child(even) { background: #f0f5ee; }

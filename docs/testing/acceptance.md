@@ -2,7 +2,7 @@
 
 Sources: `docs/SPEC.md` §15 (tests A–M), amendment A13 (test N), §10 (offline AI and offline speech), [offline walkthrough](offline.md) and [privacy review](privacy-review.md).
 
-**Human gate: open.** No test below has been run on the supported setup yet. This document is the checklist for the owner's desktop run. The coding agent ran only the automated checks listed in [Automated evidence](#automated-evidence). It could not use a camera, microphone, speakers, an on-device model, a live Firebase project, a phone or a disconnected network, and it did not launch desktop Chrome. Every physical, Firebase-project or user-browser step is marked **pending**. Nothing here claims a manual check passed.
+The [November 21 laptop run](#november-21-laptop-run) records the account-isolation check, online speech output, on-device replies and the cloud rejection. The summary below distinguishes these observations from the remaining hardware and offline checks.
 
 ## Status key
 
@@ -23,20 +23,39 @@ Failure classes (ticket requirement 3):
 | --- | --- | --- | --- | --- |
 | A | Hands-free control | Unit and component tests pass | **Pending** | Claim C1 |
 | B | Family management | Unit, component and emulator rules tests pass | **Pending** | Claim C2 |
-| C | Listening (Hydrogen transcription) | Unit tests with a mocked AI service pass | **Pending** | Claim C3 |
-| D | AI prediction | Unit and component tests with a mocked AI service pass | **Pending** | Claim C4 |
-| E | User control (speak only selected) | Unit and component tests pass | **Pending** | Claim C5 |
+| C | Listening (Hydrogen transcription) | Unit tests with a mocked AI service pass | **Failed at cloud authentication** | Claim C3 |
+| D | AI prediction | Unit and component tests with a mocked AI service pass | **Partial**. On-device suggestions from scripted text | Claim C4 |
+| E | User control (speak only selected) | Unit and component tests pass | **Partial**. Audible saved phrase and browser-confirmed playback of a selected device-AI reply | Claim C5 |
 | F | Abbreviation typing `iwgtb` | Component tests with a mocked AI service pass | **Pending** | Claim C6 |
-| G | Local AI (Chrome's built-in Gemini Nano) | Mocked SDK tests only | **Pending** | Claims C7, C13 |
-| H | Cloud AI (Hydrogen) | Mocked SDK tests only | **Pending** | Claim C8 |
+| G | Local AI (Chrome's built-in Gemini Nano) | SDK unit tests pass | **Online text inference passed**. The offline reload check is separate | Claims C7, C13 |
+| H | Cloud AI (Hydrogen) | SDK unit tests pass | **Failed at cloud authentication** | Claim C8 |
 | I | Hybrid routing and `inferenceSource` | Mocked SDK tests only | **Pending** | Claim C9 |
 | J | Offline essentials with a verified local voice | Unit tests and production build pass | **Pending** | Claim C10 |
 | K | Gaze tracking accuracy | Calibration logic tests pass | **Pending** | Claim C11 |
 | L | Safety (no unselected speech) | Unit and component tests pass | **Pending** (manual spot check) | Claim C5 |
 | M | Judge experience | Component tests pass | **Pending** | Claim C12 |
 | N | Evaluation screen with real results | Runner and dashboard tests with a mocked AI service pass | **Pending** | Claim C14 (numbers) |
+| O | Family help alert across devices | Component tests with an in-memory alert service pass; rules emulator tests pass | **Pending** | Claim C15 |
+| P | Quick answers and Get to know me | Component tests pass | **Pending** | Claim C16 |
+
+## November 21 laptop run
+
+The app ran on macOS 27.2.1 with desktop Chrome 158.0.8127.37, online. A temporary test board used the production listening, AI, reply-selection and speech services with the fictional name Sam, an empty phrase library and no personal history. The saved phrase was tested separately on the normal Home screen.
+
+| Check | Observed result |
+| --- | --- |
+| Switch accounts on the same device | Two local Firebase Auth emulator accounts used the real auth observer and browser IndexedDB. The second account opened in Private with both cloud permissions off, empty history and a blank draft. Returning to the first recovered its two selections and both permissions. Clearing its history left the second account's reply and text-only permission intact, including after a page reload in desktop Chrome. Signing out opened a fresh private guest session. |
+| Speak a saved phrase | Selected “Thank you” on Home. Chrome showed Speaking, then enabled Repeat last. The person at the laptop confirmed hearing “Thank you.” |
+| Generate local replies | Chrome reported the on-device model available. The scripted text “Sam, would you like a cup of tea?” produced four tiles with source `ON_DEVICE`. The first measured request took 17,949 ms. Three immediate repeats took 3,346 ms, 4,319 ms and 3,318 ms. A later request after an idle period took 18,947 ms. One answer offered water and another declined tea. These timings describe this question on this laptop. |
+| Select a generated answer | After the tiles appeared, the browser reported no speech until a reply was selected. One click on “Could I have a water instead, please?” produced a browser speech start, end and completed playback event for that device-generated reply. The user confirmed audible playback only for the saved phrase. |
+| Physical input | Chrome waited for permission in a separate local-only microphone check. The check was closed while it was still waiting. The user did not perform the spoken-question or no-click selection steps. Head and eye selection remain unverified in this run. |
+| Transcribe a known clean question | An OS-generated reading of the same question entered the real segmenter and Chrome MediaRecorder as a synthetic audio stream. The app produced 34,106 bytes of WebM/Opus and attempted cloud transcription. App Check returned HTTP 403 on token exchange and Firebase AI returned HTTP 401 mentioning App Check. There was no transcript. Chrome reported no usable installed local English recognizer. |
+| Generate cloud replies directly from text | Desktop Chrome and the laptop's in-app browser each submitted the scripted text with cloud text consent. Both received HTTP 401 mentioning App Check. Neither produced a cloud reply. |
+| Cloud demo status | No complete Hydrogen conversation or automatic cloud fallback was demonstrated. The app described the HTTP failure as a network outage. Speaker audibility and AI response source were verified separately. |
 
 ## Automated evidence
+
+On November 21, all **361 tests in 51 files** passed in one run with the Auth and Firestore emulators enabled. Type checking, lint and the production build also passed.
 
 Run by the coding agent on 2026-11-20 against branch `t23-acceptance` at `be18a0a` (T22 merged), macOS, Node v24.22.3. No source changes were needed.
 
@@ -143,7 +162,7 @@ Desktop steps (pending):
 6. Repeat with **Cloud audio** off and Private mode. Confirm no audio request is made.
 7. Record transcript accuracy for each attempt.
 
-Result: **pending**.
+November 21 result: **failed at App Check**. See the laptop run above.
 
 ## D. AI prediction
 
@@ -161,7 +180,7 @@ Desktop steps (pending):
 3. Confirm at least one reply fits the question and that an earlier selected reply ranks where expected.
 4. Run once with on-device Nano (G) and once with cloud (H) if both are available.
 
-Result: **pending**.
+November 21 result: **partial**. The online local model produced four replies from scripted text. Personal-history ranking and replies to a live transcript remain open.
 
 ## E. User control
 
@@ -179,7 +198,7 @@ Desktop steps (pending):
 2. Select one suggestion with a hands-free method. Confirm only that text is spoken, once.
 3. Start a dwell on a second suggestion and look away before it completes. Confirm silence.
 
-Result: **pending**.
+November 21 result: **partial**. The saved phrase was heard and Chrome completed playback of the clicked device-AI reply. A human hands-free selection and interrupted dwell remain open.
 
 ## F. Abbreviation typing
 
@@ -216,7 +235,7 @@ Desktop steps (pending):
 4. Complete the [offline AI steps](offline.md#offline-ai-spec-10) and record all three outcomes. Offline AI may be claimed only if the disconnected reload step also passes.
 5. Fill in [T02 spike results](../spikes/RESULTS.md).
 
-Result: **pending**.
+November 21 result: **online text inference passed**. The model was already available. The cold offline reload check remains open.
 
 ## H. Cloud AI
 
@@ -232,7 +251,7 @@ Desktop steps (pending):
 2. Generate replies (D) or expansions (F). Confirm the **Cloud AI** badge and a `firebasevertexai.googleapis.com` request that succeeds with App Check.
 3. Record latency and the model name (`gemini-4-hydrogen`).
 
-Result: **pending**.
+November 21 result: **failed**. Firebase rejected the cloud requests at authentication. Model behavior after authentication remains unmeasured.
 
 ## I. Hybrid routing
 
@@ -333,26 +352,55 @@ Desktop steps (pending):
 
 Result: **pending**. No evaluation numbers exist yet.
 
+## O. Family help alert
+
+Spec (T31): selecting a saved help phrase plays an attention tone, speaks the phrase and raises `profiles/{profileId}/alerts/help` holding only status and times. A paired caregiver with the Caregiver page open sees a banner and can respond; the communicator can cancel with **I'm OK now**.
+
+Automated evidence (passing, in-memory alert service): `src/app/layout/helpAlert.test.tsx`, `src/app/screens/Caregiver/Caregiver.test.tsx` ("shows a help alert…"). Rules: `tests/rules/alerts.test.ts` passes on the Firestore emulator.
+
+Desktop steps (pending):
+
+1. Deploy `firestore.rules`. Sign in on the communicator laptop; pair a caregiver phone with a second Google account and leave its Caregiver page open.
+2. On the laptop select **I need help.** Confirm the three beeps, then the phrase, and "Help alert sent to family." in the speaking display.
+3. On the phone confirm the red banner "[Name] needs help", the sound and vibration. Note the delay.
+4. Tap **I'm on my way**. Confirm the laptop shows "Family saw your help alert."
+5. Raise it again, then select **I'm OK now** on the laptop. Confirm the phone banner disappears.
+6. Turn the laptop's network off, raise the alert, confirm "Help alert will reach family when online.", reconnect and confirm the phone receives it.
+
+Result: **pending**.
+
+## P. Quick answers and Get to know me
+
+Spec (T31): **Yes.**, **No.** and **One moment, please.** are offered for every question and are first while replies generate; the optional Get to know me guide saves only the style and starters the communicator selects.
+
+Automated evidence (passing): `RepliesSlot.test.tsx` (quick answers), `Personalization.test.tsx` and `Setup.test.tsx` (Get to know me).
+
+Desktop steps (pending): with Nano available, enter a question and confirm the quick answers appear before AI replies and speak only on selection. Run Get to know me with head or switch input, choose a starter about tea, then ask "Would you like a drink?" and confirm a tea reply appears.
+
+Result: **pending**.
+
 ## Allowed claims
 
-A claim may appear in the video or Devpost text only when every test in its **Requires** column is **Pass** in this document. Today every desktop result is pending, so **no claim is allowed yet**. Update the **Allowed** column after the desktop run; drop any claim whose test fails or stays pending.
+A claim may appear in the video or Devpost text only when every test in its **Requires** column is **Pass** in this document. The November 21 run supports the on-device reply claim C7 online. Update the **Allowed** column after the desktop run; drop any claim whose test fails or stays pending.
 
 | # | Claim (wording to use) | Requires | Allowed |
 | --- | --- | --- | --- |
 | C1 | Select a phrase hands-free with head movement or a switch, no clicking | A | No (pending) |
 | C2 | Family members add and pin phrases from their phone; they appear on the communicator | B | No (pending) |
-| C3 | With permission, a spoken question is transcribed by Gemini (`gemini-4-hydrogen`) | C, H | No (pending) |
+| C3 | With permission, a spoken question is transcribed by Gemini (`gemini-4-hydrogen`) | C, H | No. Cloud authentication failed |
 | C4 | Suggested replies are based on the question and the user's own selected replies | D | No (pending) |
 | C5 | The app never speaks an AI suggestion until the user selects it | E, L | No (pending) |
 | C6 | Type initials such as `iwgtb` and get full-sentence expansions | F | No (pending) |
-| C7 | Replies can be generated on-device with Chrome's built-in Gemini Nano | G | No (pending) |
-| C8 | Cloud predictions use Gemini through Firebase AI Logic | H | No (pending) |
+| C7 | Replies can be generated on-device with Chrome's built-in Gemini Nano | G (online) | Yes, on the tested Chrome laptop while online |
+| C8 | Cloud predictions use Gemini through Firebase AI Logic | H | No. Cloud authentication failed |
 | C9 | Smart Hybrid tries on-device first and falls back to the cloud with consent, and shows which was used | I | No (pending) |
 | C10 | Saved phrases still work and speak with no internet connection | J | No (pending) |
 | C11 | Webcam eye control (only with the measured accuracy stated) | K | No (pending). Default: omit or call experimental |
 | C12 | Without on-device AI, anyone can still use saved phrases and opt in to cloud suggestions | M | No (pending) |
 | C13 | On-device AI keeps working offline, including after a reload | G plus offline AI steps 3 and 4 in [offline.md](offline.md) | No (pending) |
 | C14 | Any accuracy, latency or selections-saved number | N (number copied from the exported run) | No (pending) |
+| C15 | Selecting "I need help" alerts paired family devices, and they can reply "I'm on my way" | O | No (pending) |
+| C16 | Yes, No and One moment are always one selection away; Get to know me sets reply style and preferences in minutes | P | No (pending) |
 
 Statements that rest on source review and automated tests (consent gate, Private mode never configures a cloud model, no audio or transcripts stored in the cloud) are documented in the [privacy review](privacy-review.md). They describe design, not a demonstrated run; phrase them as design properties, not as test results.
 
@@ -360,8 +408,9 @@ Never claim: medical-grade eye tracking, native mobile on-device AI, "Gemini Nan
 
 ## Failures and fixes
 
-None recorded. No desktop run has happened. When a test fails, add a row:
+Failures observed during the November 21 run:
 
 | Test | Failure | Class | Fix (commit, referencing the test letter) | Re-run result |
 | --- | --- | --- | --- | --- |
-| — | — | — | — | — |
+| D, E | A different account could inherit local selections and consent. | Blocks demo | Each UID gets its own repositories and cancellable session. | Passed with two emulator accounts in a browser, then after reload. |
+| C, H | The development browser’s App Check token exchange returned 403. Firebase AI returned 401. | Blocks cloud demo | Resolve the development app registration and repeat with the same fictional input. | Open |

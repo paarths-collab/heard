@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fixtureVersion, items } from "../../../evaluation/fixture";
 import type { Route, Run } from "../../../evaluation/metrics";
@@ -8,7 +8,7 @@ import {
   createEvaluationAI,
   runEvaluation,
 } from "../../../evaluation/runner";
-import { useServices } from "../../services/ServicesProvider";
+import { AccountLifetimeContext, useServices } from "../../services/ServicesProvider";
 import { useKeyboardPreferences } from "../Keyboard/useKeyboardPreferences";
 import { Page, Panel } from "../Settings/Panel";
 import { Readiness, Usage } from "./Usage";
@@ -24,6 +24,7 @@ const modes = {
 export default function AIDashboard() {
   const prefs = useKeyboardPreferences();
   const services = useServices();
+  const accountLifetime = useContext(AccountLifetimeContext);
   const navigate = useNavigate();
   const [saved, setSaved] = useState<Awaited<ReturnType<typeof readRuns>>>();
   useEffect(() => {
@@ -39,7 +40,7 @@ export default function AIDashboard() {
   const [running, setRunning] = useState<Route>();
   const [count, setCount] = useState(0);
   const [notice, setNotice] = useState("");
-  const controller = useRef<AbortController>();
+  const controller = useRef<AbortController | undefined>(undefined);
   useEffect(
     () => () => {
       controller.current?.abort();
@@ -75,7 +76,7 @@ export default function AIDashboard() {
     setCount(0);
     setNotice("");
     try {
-      const ai = createEvaluationAI(route, services);
+      const ai = createEvaluationAI(route, services, accountLifetime);
       const run = await runEvaluation(
         route,
         items,

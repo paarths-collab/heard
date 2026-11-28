@@ -41,6 +41,22 @@ describe.each(["IndexedDB", "memory"])("%s repositories", (backend) => {
     });
   });
 
+  it("isolates personal notes, style, sharing permission and reply history by account", async () => {
+    const first = createLocalStorage(backend === "memory" ? null : "account-first");
+    const second = createLocalStorage(backend === "memory" ? null : "account-second");
+    await first.preferences.update({ communicationProfile: { style: "brief", shareWithCloud: true, notes: [{ id: "tea", kind: "preference", cues: "tea water", text: "No sugar, please." }] } });
+    await first.selectedResponses.record("Tea, please.", "tea water");
+    expect((await second.preferences.get()).communicationProfile).toBeUndefined();
+    expect(await second.selectedResponses.topRelevant("tea", 5)).toEqual([]);
+    if (backend === "IndexedDB") {
+      const restored = createLocalStorage("account-first");
+      expect((await restored.preferences.get()).communicationProfile).toMatchObject({ style: "brief", shareWithCloud: true, notes: [{ text: "No sugar, please." }] });
+      expect(await restored.selectedResponses.topRelevant("tea", 1)).toMatchObject([{ text: "Tea, please." }]);
+    }
+    await first.clearAll();
+    expect((await first.preferences.get()).communicationProfile).toBeUndefined();
+  });
+
   it("ranks by distinct keyword overlap, count, then recency", async () => {
     const { selectedResponses } = storage;
     vi.spyOn(Date, "now").mockReturnValue(1);
@@ -162,7 +178,7 @@ describe.each(["IndexedDB", "memory"])("%s repositories", (backend) => {
   });
 });
 
-it("opens version 1 with four stores, restores persisted values and fills missing fields", async () => {
+it("opens version 2 with five stores, restores persisted values and fills missing fields", async () => {
   await storage.preferences.update({ inputMethod: "head", dwellMs: 1100 });
   await storage.ngramModel.save("serialized counts");
   const next = createLocalStorage(dbName);
@@ -172,11 +188,12 @@ it("opens version 1 with four stores, restores persisted values and fills missin
   });
   expect(await next.ngramModel.load()).toBe("serialized counts");
   const db = await openDB(dbName);
-  expect(db.version).toBe(1);
+  expect(db.version).toBe(2);
   expect([...db.objectStoreNames]).toEqual([
     "localEvaluation",
     "localPreferences",
     "ngramModel",
+    "phrasePictures",
     "selectedResponses",
   ]);
   expect(await db.count("localPreferences")).toBe(1);
@@ -220,4 +237,36 @@ it("uses session memory when the browser denies opening IndexedDB", async () => 
   expect((await createLocalStorage(dbName).preferences.get()).dwellMs).toBe(
     1500,
   );
+});
+
+it("upgrades an existing account, isolates its pictures and erases them on a full reset", async () => {
+  const legacy = await openDB(dbName, 1, {
+    upgrade(db) {
+      for (const name of [
+        "localPreferences",
+        "selectedResponses",
+        "ngramModel",
+        "localEvaluation",
+      ])
+        db.createObjectStore(name);
+    },
+  });
+  await legacy.put("localPreferences", { dwellMs: 1100 }, "current");
+  legacy.close();
+  const saved = {
+    kind: "phrase",
+    id: "p_1",
+    wording: "Play music.",
+    picture: { symbol: "🎧" },
+  } as const;
+  await storage.phrasePictures.save(saved);
+  expect((await storage.preferences.get()).dwellMs).toBe(1100);
+  expect(await createLocalStorage(dbName).phrasePictures.list()).toEqual([
+    saved,
+  ]);
+  expect(
+    await createLocalStorage("another-account").phrasePictures.list(),
+  ).toEqual([]);
+  await storage.clearAll();
+  expect(await storage.phrasePictures.list()).toEqual([]);
 });

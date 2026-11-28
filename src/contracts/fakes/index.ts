@@ -13,3 +13,4 @@ export {
 } from "./InMemoryStorage";
 export { InMemoryConversationStore } from "./InMemoryConversationStore";
 export { SimpleEventBus } from "./SimpleEventBus";
+export { InMemoryHelpAlerts } from "./InMemoryHelpAlerts";

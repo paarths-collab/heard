@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import type { InputMethod, Phrase, PhraseCategory } from "../../../contracts";
 import { StatePanel } from "../../components/StatePanel";
 import { TileSection, type Choice } from "../../components/TileSection";
+import { usePhrasePictures } from "../../components/usePhrasePictures";
 import { phraseChoices } from "../../components/phraseChoices";
 import { usePhrases } from "../../components/usePhrases";
 import { AppLayout } from "../../layout/AppLayout";
@@ -22,7 +23,9 @@ function Category({
   phrases,
   back,
   method,
+  appearance,
 }: {
+  appearance: ReturnType<typeof usePhrasePictures>["appearance"];
   category: PhraseCategory;
   phrases: Phrase[];
   back?: Choice;
@@ -34,9 +37,9 @@ function Category({
   const pageCount = Math.max(1, Math.ceil(phrases.length / 4));
   const page = Math.min(requestedPage, pageCount - 1);
   if (requestedPage !== page) setPage(page);
-  const phraseTiles = phraseChoices(
-    phrases.slice(page * 4, page * 4 + 4),
-    playback.select,
+  const pagePhrases = phrases.slice(page * 4, page * 4 + 4);
+  const phraseTiles = phraseChoices(pagePhrases, playback.select).map(
+    (choice, i) => ({ ...choice, ...appearance(pagePhrases[i]!) }),
   );
   const pageChoices = [
     {
@@ -105,9 +108,10 @@ function Category({
 }
 
 export default function PhraseLibrary() {
+  const { appearance } = usePhrasePictures();
   const { phrases, error, retry } = usePhrases();
   const method = useInputMethod();
-  const compact = method === "gaze";
+  const compact = true;
   const navigate = useNavigate();
   const [active, setActive] = useState<PhraseCategory | null>(null);
   const home = { id: "home", label: "Home", onActivate: () => navigate("/") };
@@ -116,9 +120,15 @@ export default function PhraseLibrary() {
     label: "Categories",
     onActivate: () => setActive(null),
   };
+  if (!method)
+    return (
+      <AppLayout method={null} title="Phrase Library" frame>
+        <p role="status">Opening phrases…</p>
+      </AppLayout>
+    );
   if (method && error && !phrases.length) {
     return (
-      <AppLayout method={method} title="Phrase Library">
+      <AppLayout method={method} title="Phrase Library" frame>
         <TileSection
           id="library-error"
           label="Saved phrases"
@@ -131,7 +141,7 @@ export default function PhraseLibrary() {
     );
   }
   return (
-    <AppLayout method={method} title="Phrase Library">
+    <AppLayout method={method} title="Phrase Library" frame>
       {error && <p role="status">Phrase updates are unavailable.</p>}
       {compact && !active && (
         <TileSection
@@ -153,6 +163,7 @@ export default function PhraseLibrary() {
             <Category
               key={id}
               category={id}
+              appearance={appearance}
               phrases={phrases.filter((phrase) => phrase.category === id)}
               back={compact ? back : undefined}
               method={method}

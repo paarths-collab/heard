@@ -131,14 +131,14 @@ describe("ListeningSession", () => {
     ]);
   });
 
-  it("flags unaddressed questions and keeps at most three", async () => {
+  it("accepts natural speech without a name during a started conversation and keeps at most three", async () => {
     const { session, services, mic } = setup({}, { text: "Is it raining?" });
     await session.start("auto");
     await advance(1100);
     for (let i = 0; i < 4; i++) await utterance(mic);
     const { recent, lastQuestion } = services.conversation.getState();
     expect(recent).toHaveLength(3);
-    expect(lastQuestion).toMatchObject({ text: "Is it raining?", addressed: false });
+    expect(lastQuestion).toMatchObject({ text: "Is it raining?", addressed: true });
   });
 
   it("discards short clips without transcribing", async () => {
@@ -214,6 +214,21 @@ describe("ListeningSession", () => {
     expect(captures).toHaveLength(2);
   });
 
+  it("releases the microphone while writing and expires the question at the original deadline", async () => {
+    const {session, services, mic, captures} = setup({listeningSessionMinutes:1});
+    await session.start("auto");
+    await advance(1100);
+    await utterance(mic);
+    session.pauseForWriting();
+    expect(mic.closed).toBe(1);
+    expect(session.getState().status).toBe("writing");
+    expect(services.conversation.getState().recent).toHaveLength(1);
+    await advance(60000);
+    expect(captures).toHaveLength(1);
+    expect(mic.closed).toBe(1);
+    expect(services.conversation.getState().recent).toEqual([]);
+  });
+
   it("stops at the session limit from preferences", async () => {
     const { session, mic } = setup({ listeningSessionMinutes: 1 });
     await session.start("auto");
@@ -284,7 +299,7 @@ describe("ListeningSession", () => {
     await session.start("auto");
     expect(session.getState()).toMatchObject({
       status: "error",
-      message: "Microphone permission was denied.",
+      message: expect.stringContaining("Allow it in Chrome"),
     });
   });
 });
@@ -320,4 +335,104 @@ describe("sessionLimitMs", () => {
     expect(sessionLimitMs(99)).toBe(1_800_000);
     expect(sessionLimitMs(Number.NaN)).toBe(120_000);
   });
+});
+
+it("starts a manual capture before speech detection and bounds silence without sending audio", async () => {
+  const { session, captures, mic } = setup();
+  await session.recordNext();
+  await advance(1100);
+  expect(session.getState().status).toBe("listening");
+  expect(captures).toHaveLength(1);
+  expect(captures[0]!.finished).toBe(false);
+  await advance(12000);
+  expect(captures[0]!.cancelled).toBe(true);
+  expect(captures[0]!.finished).toBe(false);
+  expect(mic.closed).toBe(1);
+  expect(session.getState().message).toContain("No speech was detected");
+  await session.recordNext();
+  await advance(1100);
+  await utterance(mic);
+  expect(captures).toHaveLength(2);
+  expect(session.getState().latestQuestion).toContain("Sam");
+});
+
+it("times out a stuck transcription, permits retry and ignores its late response", async () => {
+  let resolve!: (result: TranscriptResult) => void;
+  const { session, captures, mic, services } = setup({}, {
+    result: () => new Promise((done) => { resolve = done; }),
+  });
+  await session.recordNext();
+  await advance(1100);
+  await utterance(mic);
+  expect(session.getState().status).toBe("transcribing");
+  await session.recordNext();
+  expect(captures).toHaveLength(1);
+  await advance(30000);
+  expect(captures[0]!.cancelled).toBe(true);
+  expect(session.getState().message).toContain("took too long");
+  resolve({ text: "Late answer", route: "cloud-audio", latencyMs: 40000 });
+  await advance(1);
+  expect(services.conversation.getState().lastQuestion).toBeNull();
+  await session.recordNext();
+  expect(session.getState().waitingForQuestion).toBe(true);
+  expect(captures).toHaveLength(2);
+});
+
+it("cancels an armed manual recording while the app speaks", async () => {
+  const { session, services, captures } = setup();
+  await session.recordNext();
+  await advance(1100);
+  const speaking = services.speech.speak("Hello");
+  expect(captures[0]!.cancelled).toBe(true);
+  await speaking;
+  expect(captures).toHaveLength(2);
+  expect(captures.every((capture) => !capture.finished)).toBe(true);
+});
+
+it("uses explicitly consented Cloud Enhanced audio even when local recognition exists", async () => {
+  const deps = { localSpeechAvailable: async () => true, recorderSupported: () => true };
+  const preferences = new InMemoryPreferencesRepo({
+    privacyMode: "cloudEnhanced", consent: {cloudAudio: true, cloudText: false},
+  });
+  expect(await chooseRoute(await preferences.get(), deps)).toEqual({ route: "cloud-audio" });
+  await preferences.update({ privacyMode: "private" });
+  expect(await chooseRoute(await preferences.get(), deps)).toEqual({ route: "local-speech" });
+});
+
+it("handles preference failure before requesting microphone access", async () => {
+  const { services, session, openMicrophone } = setup();
+  vi.spyOn(services.preferences, "get").mockRejectedValueOnce(new Error("Could not load settings"));
+  await session.recordNext();
+  expect(session.getState()).toMatchObject({status: "error", message: "Could not load settings"});
+  expect(openMicrophone).not.toHaveBeenCalled();
+});
+
+it("explains an App Check rejection without exposing the service response", async () => {
+  const { AIError } = await import("../contracts");
+  const {session, mic} = setup({}, {
+    result: async () => { throw new AIError("network", "Request failed", {cause: new Error("403 App Check token rejected secret-response")}); },
+  });
+  await session.recordNext();
+  await advance(1100);
+  await utterance(mic);
+  expect(session.getState().message).toContain("App Check registration");
+  expect(session.getState().message).not.toContain("secret-response");
+});
+
+it("primes each local conversation capture before speech and reprimes after a reply finishes", async () => {
+  const {session, captures, mic, services} = setup({}, {local:true, text:"Would you like tea?"});
+  await session.start("auto");
+  await advance(1100);
+  expect(captures).toHaveLength(1);
+  expect(captures[0]!.finished).toBe(false);
+  await utterance(mic);
+  expect(captures[0]!.finished).toBe(true);
+  expect(captures).toHaveLength(2);
+  const speaking = services.speech.speak("Yes please");
+  expect(captures[1]!.cancelled).toBe(true);
+  await speaking;
+  expect(captures).toHaveLength(3);
+  await utterance(mic);
+  expect(captures[2]!.finished).toBe(true);
+  session.stop();
 });

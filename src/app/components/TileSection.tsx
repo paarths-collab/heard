@@ -3,11 +3,15 @@ import { SelectableTile, useSection } from "../../accessibility/components";
 import type { InputMethod } from "../../contracts";
 import { useServices } from "../services/ServicesProvider";
 import styles from "../layout/communication.module.css";
+import { useFrame } from "../layout/FrameContext";
 
 export interface Choice {
   id: string;
   label: string;
   detail?: string;
+  pictogram?: string;
+  photo?: string;
+  hideCaption?: boolean;
   disabled?: boolean;
   onActivate(): void;
 }
@@ -30,24 +34,29 @@ export function TileSection({
   back,
   children,
 }: Props) {
-  const compact = method === "gaze";
+  const frame = useFrame();
+  const compact = method === "gaze" || frame;
   const { selection } = useServices();
   const { focused, backFocused } = useSection({ id, label });
-  const [secondPair, setSecondPair] = useState(false);
+  const [page, setPage] = useState(0);
   // A gaze panel already represents the section the user chose.
   useLayoutEffect(() => {
     if (compact) selection.enterSection(id);
-  }, [compact, id, selection]);
+  }, [compact, id, selection, method]);
 
   let visible = choices;
-  if (compact && back && choices.length === 4) {
-    visible = secondPair ? choices.slice(2) : choices.slice(0, 2);
+  const paged = compact && choices.length + Number(!!back) > 4;
+  const size = back ? 2 : 3;
+  const pages = Math.max(1, Math.ceil(choices.length / size));
+  const current = page % pages;
+  if (paged) {
+    visible = choices.slice(current * size, (current + 1) * size);
     visible = [
       ...visible,
       {
-        id: secondPair ? "previous-choices" : "more-choices",
-        label: secondPair ? "Previous options" : "More options",
-        onActivate: () => setSecondPair(!secondPair),
+        id: current + 1 === pages ? "previous-choices" : "more-choices",
+        label: current + 1 === pages ? "Previous options" : "More options",
+        onActivate: () => setPage((current + 1) % pages),
       },
     ];
   }
@@ -70,19 +79,42 @@ export function TileSection({
         key={visible.map((choice) => choice.id).join("|")}
         className={compact ? styles.quadrants : styles.grid}
       >
-        {visible.map(({ id: choiceId, detail, ...choice }) => (
-          <SelectableTile
-            key={choiceId}
-            id={id + "/" + choiceId}
-            sectionId={id}
-            {...choice}
-          >
-            <span>{choice.label}</span>
-            {detail && <small className={styles.detail}>{detail}</small>}
-          </SelectableTile>
-        ))}
+        {visible.map(
+          ({
+            id: choiceId,
+            detail,
+            pictogram,
+            photo,
+            hideCaption,
+            ...choice
+          }) => (
+            <SelectableTile
+              key={choiceId}
+              id={id + "/" + choiceId}
+              sectionId={id}
+              {...choice}
+            >
+              {photo && (
+                <img className={styles.phrasePhoto} src={photo} alt="" />
+              )}
+              {!photo && pictogram && (
+                <span
+                  className={styles.pictogram}
+                  data-picture-only={hideCaption}
+                  aria-hidden="true"
+                >
+                  {pictogram}
+                </span>
+              )}
+              {!hideCaption && <span>{choice.label}</span>}
+              {!hideCaption && detail && (
+                <small className={styles.detail}>{detail}</small>
+              )}
+            </SelectableTile>
+          ),
+        )}
       </div>
-      {method === "head" && (
+      {method === "head" && !frame && (
         <SelectableTile
           id={id + "/sections"}
           sectionId={id}

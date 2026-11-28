@@ -9,6 +9,7 @@ import type { PreferencesRepo } from "../contracts/storage";
 import { getFirebase } from "./client";
 import { newPhraseRef, phraseFields } from "./phrases";
 import { essentialPhrases } from "./seeds";
+import { storageForUser } from "./accountStorage";
 
 export interface Profile {
   id: string;
@@ -22,7 +23,7 @@ export interface Profile {
 /** One owner profile per Google account, including across concurrent first sign-ins. */
 export async function ensureCommunicatorProfile(
   user: User,
-  preferences: PreferencesRepo,
+  preferences: PreferencesRepo = storageForUser(user).preferences,
 ) {
   const { auth, db } = getFirebase();
   const profile = doc(db, "profiles", user.uid);

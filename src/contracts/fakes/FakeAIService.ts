@@ -107,6 +107,10 @@ export class FakeAIService implements AIService {
     return this.result(this.replies, signal);
   }
 
+  async predictNextWords(_question: string, _draft: string, signal?: AbortSignal) {
+    return this.result([], signal);
+  }
+
   /** Returns canned expansions for `abbreviation`, or none. */
   async expandAbbreviation(
     abbreviation: string,

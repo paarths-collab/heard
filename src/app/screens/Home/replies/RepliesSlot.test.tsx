@@ -18,6 +18,7 @@ import {
   SimpleEventBus,
 } from "../../../../contracts/fakes";
 import App from "../../../App";
+import { homeButton } from "../../../layout/testNavigation";
 import { ServicesProvider } from "../../../services/ServicesProvider";
 
 const flush = () => act(async () => {});
@@ -47,6 +48,7 @@ async function home(
     </MemoryRouter>,
   );
   await flush();
+  fireEvent.click(homeButton("Replies"));
   const ask = (text: string, addressed = true) =>
     act(async () => {
       services.conversation.addUtterance(text, addressed);
@@ -55,8 +57,19 @@ async function home(
 }
 
 const row = () => within(screen.getByRole("region", { name: "Replies" }));
-const click = (name: string) =>
-  fireEvent.click(row().getByRole("button", { name }));
+function replyButton(name: string | RegExp) {
+  for (let page = 0; page < 8; page++) {
+    const found = row().queryByRole("button", { name });
+    if (found) return found;
+    const next = row().queryByRole("button", {
+      name: /^(Next|First) reply page$/,
+    });
+    if (!next) break;
+    fireEvent.click(next);
+  }
+  return row().getByRole("button", { name });
+}
+const click = (name: string) => fireEvent.click(replyButton(name));
 
 it("shows local choices immediately, keeps their badges on duplicates and speaks only the selected result", async () => {
   vi.useFakeTimers();
@@ -75,7 +88,7 @@ it("shows local choices immediately, keeps their badges on duplicates and speaks
     row().getByRole("button", { name: "I need help. Saved phrase" }),
   ).toBeVisible();
   expect(
-    row().getByRole("button", { name: "Please stay. Selected history" }),
+    row().getByRole("button", { name: "Please stay. Chosen 1 time. Selected history" }),
   ).toBeVisible();
   expect(generate.mock.calls[0]?.[0]).toEqual({
     question: "Would you like help?",
@@ -85,10 +98,10 @@ it("shows local choices immediately, keeps their badges on duplicates and speaks
     language: "en",
   });
   await act(() => vi.advanceTimersByTimeAsync(128));
-  const device = row().getByRole("button", { name: "No thanks. Device AI" });
+  const device = replyButton("No thanks. Device AI");
   expect(within(device).getByText("128 ms")).toBeVisible();
-  expect(row().getAllByText("Saved phrase")).toHaveLength(1);
-  expect(row().getByRole("button", { name: "More options" })).toBeVisible();
+  expect(replyButton("I need help. Saved phrase")).toBeVisible();
+  expect(replyButton("More options")).toBeVisible();
   expect(await selectedResponses.topRelevant("", 10)).toHaveLength(1);
   expect(speech.spoken).toEqual([]);
 
@@ -104,6 +117,14 @@ it("shows local choices immediately, keeps their badges on duplicates and speaks
   act(() => expect(selection.confirm("pointer")).toBe(true));
   await flush();
   expect(speech.spoken).toEqual(["No thanks."]);
+  const display = within(
+    screen.getByRole("region", { name: "Speaking display" }),
+  );
+  expect(display.getByText("No thanks.")).toBeVisible();
+  expect(display.getByText("Cloud AI")).toBeVisible();
+  fireEvent.click(homeButton("Repeat last"));
+  await flush();
+  expect(speech.spoken).toEqual(["No thanks.", "No thanks."]);
   expect(emit.mock.calls).toEqual([
     [{ type: "phrase-spoken", origin: "cloud-ai" }],
   ]);
@@ -139,7 +160,65 @@ it("bounds personal context and renders at most four distinct suggestions", asyn
   expect(context.recentUtterances).toEqual(["Two", "Three", "Tea?"]);
   expect(context.phrases).toHaveLength(5);
   expect(context.selectedHistory).toHaveLength(3);
-  expect(row().getAllByRole("button")).toHaveLength(4);
+  const suggestions = new Set<string>();
+  for (let page = 0; page < 5; page++) {
+    row()
+      .queryAllByRole("button", {
+        name: /(?:Device AI|Cloud AI|Saved phrase|Selected history)$/,
+      })
+      .forEach((b) => suggestions.add(b.getAttribute("aria-label")!));
+    const next = row().queryByRole("button", { name: "Next reply page" });
+    if (!next) break;
+    fireEvent.click(next);
+  }
+  expect(suggestions.size).toBe(4);
+});
+
+it("adapts only after a confirmed choice and retrieves it before the next AI response", async () => {
+  const ai = new FakeAIService({ replies: ["Tea without sugar, please.", "Water, please.", "Not now."] });
+  const { ask, selectedResponses, speech } = await home(ai);
+  await ask("Tea or water?");
+  expect(await selectedResponses.topRelevant("tea", 5)).toEqual([]);
+  click("Tea without sugar, please. Device AI");
+  await flush();
+  expect(speech.spoken).toEqual(["Tea without sugar, please."]);
+  const generate = vi.spyOn(ai, "generateReplies").mockImplementation(() => new Promise(() => {}));
+  await ask("Would you like tea or water?");
+  expect(generate).toHaveBeenCalledOnce();
+  expect(replyButton("Tea without sugar, please. Chosen 1 time. Selected history")).toBeVisible();
+  expect(row().getByText("Chosen 1 time")).toBeVisible();
+  expect(speech.spoken).toHaveLength(1);
+  click("Tea without sugar, please. Chosen 1 time. Selected history");
+  await flush();
+  await ask("Tea or water?");
+  expect(replyButton("Tea without sugar, please. Chosen 2 times. Selected history")).toBeVisible();
+  expect(await selectedResponses.topRelevant("tea", 1)).toMatchObject([{ count: 2 }]);
+});
+
+it("carries a helper-entered question into assisted word writing", async () => {
+  const { speech, selectedResponses } = await home();
+  click("Enter a question");
+  fireEvent.change(screen.getByLabelText("Question from family"), { target: { value: "Tea or water?" } });
+  fireEvent.click(screen.getByRole("button", { name: "Get replies" }));
+  await flush();
+  click("Build a reply");
+  await flush();
+  fireEvent.click(screen.getByRole("button", { name: "Predictions" }));
+  await flush();
+  expect(screen.getAllByText("From question")).toHaveLength(2);
+  expect(speech.spoken).toEqual([]);
+  expect(await selectedResponses.topRelevant("", 10)).toEqual([]);
+});
+
+it("shows the active personal context and aborts stale replies when it changes", async () => {
+  const { ask, ai, preferences } = await home();
+  const generate = vi.spyOn(ai, "generateReplies").mockImplementation(() => new Promise(() => {}));
+  await ask("Tea or water?");
+  await act(async () => preferences.update({ communicationProfile: { style: "brief", shareWithCloud: false, notes: [{ id: "tea", kind: "preference", cues: "tea water", text: "No sugar, please." }] } }));
+  expect(generate.mock.calls[0]?.[1]?.aborted).toBe(true);
+  expect(row().getByText("Brief style · 1 relevant confirmed note")).toBeVisible();
+  await act(async () => preferences.update({ privacyMode: "smartHybrid", consent: { cloudText: true, cloudAudio: false } }));
+  expect(row().getByText("Notes and style kept out of hybrid/cloud prompts.")).toBeVisible();
 });
 
 it("aborts superseded requests and discards late success after replacement, clear and unmount", async () => {
@@ -225,7 +304,7 @@ it.each([false, true])(
         "On-device AI isn't available in this browser. Saved communication still works.",
       ),
     ).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "I need help." }));
+    fireEvent.click(homeButton("I need help."));
     await flush();
     expect(speech.spoken).toEqual(["I need help."]);
     expect(ai.calls.replies).toBe(0);
@@ -234,7 +313,7 @@ it.each([false, true])(
     const dialog = within(screen.getByRole("dialog"));
     expect(
       dialog.getByText(
-        /the question, up to three recent utterances, up to five relevant approved phrases, and up to three previously selected replies/,
+        /the question, the part of the day \(such as evening\), up to three recent utterances, up to five relevant approved phrases, and up to three previously selected replies/,
       ),
     ).toBeVisible();
     fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
@@ -274,7 +353,7 @@ it.each<[AIErrorKind, string, string]>([
     await ask("Do you need help?");
     expect(row().getByText(message)).toBeVisible();
     expect(row().getByText("Saved phrase")).toBeVisible();
-    expect(row().getByRole("button", { name: recovery })).toBeVisible();
+    expect(replyButton(recovery)).toBeVisible();
     if (recovery === "Retry") {
       ai.failWith = null;
       click("Retry");
@@ -297,7 +376,11 @@ it("waits for a manual request on unaddressed speech, respects disabled history 
   await flush();
   expect(ai.calls.replies).toBe(1);
   expect(read).not.toHaveBeenCalled();
-  expect(row().getAllByRole("button")).toHaveLength(2);
+  expect(
+    row().getAllByRole("button", {
+      name: /(?:Device AI|Cloud AI|Saved phrase|Selected history)$/,
+    }),
+  ).toHaveLength(1);
   click("I need help. Saved phrase");
   await flush();
   expect(speech.spoken).toEqual(["I need help."]);
@@ -321,19 +404,18 @@ it("keeps all replies, consent and navigation reachable within four gaze targets
     });
   }
   await ask("Tea?");
-  choose("Replies");
   await flush();
   expect(row().getByText(ai.replies[0]!)).toBeVisible();
   choose("Next reply page");
   expect(row().getByText(ai.replies[3]!)).toBeVisible();
+  while (row().queryByRole("button", { name: "Next reply page" }))
+    choose("Next reply page");
   choose("First reply page");
   act(() => ai.setStatus("unavailable"));
   choose("Allow Cloud AI Predictions");
   choose("Cancel");
-  choose("Sections");
-  expect(
-    screen.getByRole("region", { name: "Choose a section" }),
-  ).toBeVisible();
+  choose("Conversation");
+  expect(screen.getByRole("region", { name: "Conversation" })).toBeVisible();
 });
 
 it("cancels a dwell on a reply when its listening session is cleared", async () => {
@@ -360,4 +442,106 @@ it("generates with the saved phrases when local history cannot be read", async (
     selectedHistory: [],
   });
   expect(row().getByText("Result available")).toBeVisible();
+});
+
+it("lets a helper enter and correct a question without speaking or learning an unselected reply", async () => {
+  const { ai, speech, selectedResponses } = await home();
+  click("Enter a question");
+  fireEvent.change(screen.getByLabelText("Question from family"), {
+    target: { value: "Would you like tea?" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Get replies" }));
+  await flush();
+  expect(ai.calls.replies).toBe(1);
+  expect(
+    row().getByRole("button", { name: "Yes, please. Device AI" }),
+  ).toBeVisible();
+  click("Correct question");
+  fireEvent.change(screen.getByLabelText("Question from family"), {
+    target: { value: "Would you prefer water?" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Get replies" }));
+  await flush();
+  expect(ai.calls.replies).toBe(2);
+  expect(row().getByText("Would you prefer water?")).toBeVisible();
+  click("Different replies");
+  await flush();
+  expect(ai.calls.replies).toBe(3);
+  expect(speech.spoken).toEqual([]);
+  expect(await selectedResponses.topRelevant("", 10)).toEqual([]);
+});
+
+it("shows recovery when AI hangs, ignores late replies, and generates on retry", async () => {
+  vi.useFakeTimers();
+  const { ask, ai } = await home();
+  let finish!: (result: AIResult) => void;
+  const generate = vi.spyOn(ai, "generateReplies").mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  await ask("Would you like tea?");
+  await act(() => vi.advanceTimersByTimeAsync(30000));
+  expect(row().getByText(/AI replies took too long/)).toBeVisible();
+  expect(generate.mock.calls[0]?.[1]?.aborted).toBe(true);
+  await act(async () =>
+    finish({
+      suggestions: ["Late stale reply"],
+      inferenceSource: "ON_DEVICE",
+      latencyMs: 31000,
+    }),
+  );
+  expect(row().queryByText("Late stale reply")).toBeNull();
+  click("Retry");
+  await flush();
+  expect(
+    row().getByRole("button", { name: "Yes, please. Device AI" }),
+  ).toBeVisible();
+});
+
+it("bounds a stalled history read as part of the whole reply request", async () => {
+  vi.useFakeTimers();
+  const { ask, selectedResponses, ai } = await home();
+  vi.spyOn(selectedResponses, "topRelevant").mockImplementationOnce(() => new Promise(() => {}));
+  await ask("Tea or water?");
+  await act(() => vi.advanceTimersByTimeAsync(30000));
+  expect(row().getByText(/AI replies took too long/)).toBeVisible();
+  expect(ai.calls.replies).toBe(0);
+});
+
+it("offers Yes, No, One moment and Say that again while replies load, speaking only on selection", async () => {
+  vi.useFakeTimers();
+  const ai = new FakeAIService({ replies: ["Tea, please."], delayMs: 500 });
+  const { ask, speech, selectedResponses } = await home(ai);
+  const record = vi.spyOn(selectedResponses, "record");
+  await ask("Would you like tea?");
+
+  expect(row().getByText("Generating replies…")).toBeVisible();
+  expect(replyButton("Yes.")).toBeVisible();
+  expect(replyButton("No.")).toBeVisible();
+  expect(speech.spoken).toEqual([]);
+
+  click("One moment, please.");
+  await flush();
+  expect(speech.spoken).toEqual(["One moment, please."]);
+  expect(record).toHaveBeenLastCalledWith("One moment, please.", undefined);
+
+  click("Please say that again.");
+  await flush();
+  expect(record).toHaveBeenLastCalledWith("Please say that again.", undefined);
+
+  click("Yes.");
+  await flush();
+  expect(speech.spoken).toEqual(["One moment, please.", "Please say that again.", "Yes."]);
+  expect(record).toHaveBeenLastCalledWith("Yes.", "Would you like tea?");
+});
+
+it("does not repeat a quick answer the AI already offered", async () => {
+  const ai = new FakeAIService({ replies: ["Yes."] });
+  const { ask } = await home(ai);
+  await ask("Are you warm enough?");
+  await flush();
+  expect(replyButton(/^Yes\. Device AI/)).toBeVisible();
+  expect(row().queryByRole("button", { name: "Yes." })).toBeNull();
 });

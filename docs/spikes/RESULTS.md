@@ -1,6 +1,6 @@
 # T02 spike results
 
-**Status: no measurements recorded yet.** The measurements must be run by a person in their own desktop Chrome with Chrome's built-in Gemini Nano enabled. The coding agent that built the spike page cannot run the on-device model, use a microphone, or switch networking off, so every number below is a placeholder that says "not run". Nothing in this file should be read as a passed check until the tables are filled in.
+**Status: partial desktop run.** The on-device evaluation, offline request and reload checks, local voice playback callbacks, and local speech capability check ran in desktop Chrome on 20 November 2026. Cloud, fallback and microphone checks remain pending while App Check registration is open.
 
 ## How to run
 
@@ -21,11 +21,11 @@ Validate the test set at any time: `node spikes/validate-testset.mjs`.
 
 | Item | Value |
 |---|---|
-| Date | not run |
-| OS / hardware | not run |
-| Chrome version | not run |
-| `LanguageModel.availability()` before / after prepare | not run |
-| `initializeDeviceModel()` time (first download / already downloaded) | not run |
+| Date | 20 November 2026 |
+| OS / hardware | macOS 27.2.1, arm64 |
+| Chrome version | 157.0.8103.79 |
+| `LanguageModel.availability()` before / after prepare | `available` / `available` |
+| `initializeDeviceModel()` time (first download / already downloaded) | 14 ms with the model already available |
 | Firebase JS SDK | 13.4.x (from package.json) |
 | Cloud model | `gemini-4-hydrogen` (`VITE_CLOUD_MODEL`) |
 
@@ -33,30 +33,30 @@ Validate the test set at any time: `node spikes/validate-testset.mjs`.
 
 | Metric | On-device (`ONLY_ON_DEVICE`) | Cloud (`ONLY_IN_CLOUD`, `gemini-4-hydrogen`) |
 |---|---|---|
-| Reply hit rate (top 4, normalised match) | not run | not run |
-| Abbreviation hit rate (top 4, normalised exact) | not run | not run |
-| Latency median (ms) | not run | not run |
-| Latency 95th percentile (ms) | not run | not run |
-| Structured JSON output works (valid / total) | not run | not run |
-| Responses wrapped in code fences | not run | not run |
-| Errors | not run | not run |
-| `inferenceSource` values seen | not run | not run |
+| Reply hit rate (top 4, normalised match) | 4/20 (20%) | not run |
+| Abbreviation hit rate (top 4, normalised exact) | 3/15 (20%) | not run |
+| Latency median (ms) | 3,575 | not run |
+| Latency 95th percentile (ms) | 4,484 | not run |
+| Structured JSON output works (valid / total) | 35/35 | not run |
+| Responses wrapped in code fences | 0 | not run |
+| Errors | 0 inference errors | not run |
+| `inferenceSource` values seen | `on_device` | not run |
 
 Reply hit rate uses automatic normalised matching only. A13 also allows a human to mark a reply acceptable in the evaluation screen (T18); the automatic number is a lower bound.
 
 ### Raw outputs for failures
 
-Not run. Paste the `items` entries with `hit: false`, `jsonOk: false` or `error` from the downloaded JSON here.
+The [Chrome Nano export](t02-nano-2026-11-20.json) contains the raw fixture output for all 35 items, including every miss. No cloud export exists yet.
 
 ## Offline on-device request
 
 | Step (SPEC §10) | Outcome |
 |---|---|
-| Local response while online | not run |
-| Local response with networking off (page already loaded, model ready) | not run |
-| Exact error, if any | not run |
-| Reload while offline, then local response | not run |
-| App Check effect (token refresh errors in console, request blocked or not) | not run |
+| Local response while online | Passed in 6,840 ms with `navigator.onLine=true` and `inferenceSource=on_device` |
+| Local response with networking off (page already loaded, model ready) | Passed in 23,904 ms with Chrome DevTools set to Offline, `navigator.onLine=false`, and `inferenceSource=on_device` |
+| Exact error, if any | No inference error on the loaded page. The offline navigation failed with `ERR_INTERNET_DISCONNECTED`. |
+| Reload while offline, then local response | The dev-only spike page did not reload offline, so there was no post-reload inference attempt. The production app's service worker is a separate T23 check. |
+| App Check effect (token refresh errors in console, request blocked or not) | Online on-device inference succeeded while the unregistered debug token exchange returned HTTP 403. On-device inference also succeeded in the loaded page with DevTools offline before the token was registered. |
 
 ## Fallback without on-device model
 
@@ -82,16 +82,16 @@ Median latency: not run. Mean WER: not run. Clip length: 5 s, `audio/webm` (Opus
 
 | Check | Result |
 |---|---|
-| `SpeechRecognition` / `webkitSpeechRecognition` present | not run |
-| `SpeechRecognition.available` exists | not run |
-| `available({ langs: ["en-US"], processLocally: true })` returns | not run |
+| `SpeechRecognition` / `webkitSpeechRecognition` present | Both present |
+| `SpeechRecognition.available` exists | Yes |
+| `available({ langs: ["en-US"], processLocally: true })` returns | `downloadable` |
 
 ## Voices
 
 | Check | Result |
 |---|---|
-| `speechSynthesis.getVoices()` list with `localService` | not run (paste the list shown on the page) |
-| Local voice spoken with networking off | not run |
+| `speechSynthesis.getVoices()` list with `localService` | 180 local entries, including 41 English entries. Default local voice was Rishi (`en-IN`). English voices also included Samantha (`en-US`), Daniel (`en-GB`), Karen (`en-AU`), Moira (`en-IE`), and Tessa (`en-ZA`). |
+| Local voice spoken with networking off | Rishi (`en-IN`, `localService=true`) reported speech start and end with `navigator.onLine=false`. Audible output still needs confirmation on the laptop. |
 
 ## Free-tier limits
 
@@ -99,11 +99,11 @@ Not run. Record any HTTP 429 / `RESOURCE_EXHAUSTED` errors from the log, with th
 
 ## Decision gates
 
-None of the gates can be decided without the measurements. Until they are filled in, later tickets should follow the conservative default in the last column, which is safe whichever way the measurement goes.
+The desktop run resolves abbreviation routing and structured output. It shows offline inference in an already loaded page. The production offline reload and audio latency still need measurements.
 
 | Gate | Threshold | Measured | Outcome | Default until measured |
 |---|---|---|---|---|
-| Abbreviation hit rate on-device | below about 30% means cloud-first abbreviation in Smart Hybrid | not run | **Not decided** | Build abbreviation routing so it can be switched to cloud-first in Smart Hybrid by config; keep Private mode on-device only. |
-| On-device call offline | fails means remove offline AI claim from demo | not run | **Not decided** | Do not claim offline AI in the demo or docs. Offline essentials (phrases, codes, keyboard) are claimed regardless. |
-| Structured output on-device | fails means parse numbered list and validate | not run | **Not decided** | Always run the tolerant parser in `spikes/scoring.ts` (`parseSuggestions`): JSON first, numbered list second, then validate. |
+| Abbreviation hit rate on-device | below about 30% means cloud-first abbreviation in Smart Hybrid | 3/15 (20%) | **Use cloud-first abbreviations in Smart Hybrid when cloud text consent is enabled.** | Private remains on-device only. The production default has not been changed in this spike. |
+| On-device call offline | fails means remove offline AI claim from demo | Loaded page: 23,904 ms. Dev-only reload: `ERR_INTERNET_DISCONNECTED`. | **Loaded-page inference passed. Production reload remains open.** | Keep the offline AI demo claim pending until T23 verifies inference in the installed app after a reload. |
+| Structured output on-device | fails means parse numbered list and validate | 35/35 valid JSON | **Keep the JSON response constraint.** | Keep tolerant parsing and validation for unexpected responses. |
 | Audio transcription latency | slower than about 3 s for a 5 s clip means implement the A14 fast path | not run | **Not decided** | Keep separate transcription and reply calls (works in all consent combinations); treat A14 as optional until measured. |

@@ -20,9 +20,10 @@
   color: var(--color-text);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 0.4rem;
+  border-radius: 0.85rem;
 }
 .dashboard button {
+  background: var(--control-color, var(--color-board-mint));
   cursor: pointer;
 }
 .dashboard button:disabled {
@@ -107,5 +108,57 @@
   }
   .actions button {
     padding-inline: 0.75rem;
+  }
+}
+
+.dashboard {
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-panel);
+}
+.dashboard .primary { background: var(--color-primary); color: var(--color-on-primary); }
+.sync, .details { color: var(--color-muted); }
+
+.helpAlert {
+  margin-block: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-alert);
+  background: var(--color-alert-surface);
+  border: 3px solid var(--color-alert);
+  border-radius: var(--radius-panel);
+}
+.dashboard .helpAlert p {
+  margin-block: var(--space-1);
+}
+.dashboard .helpTitle {
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.dashboard .helpButton {
+  min-height: 56px;
+  margin-top: var(--space-1);
+  padding-inline: var(--space-3);
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--color-alert);
+  border-color: transparent;
+}
+.dashboard .helpDone {
+  padding: var(--space-1) var(--space-2);
+  font-weight: 650;
+  color: var(--color-focus);
+  background: var(--color-message);
+  border-radius: var(--radius-control);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .helpAlert {
+    animation: help-attention 1.4s ease-in-out 3;
+  }
+}
+@keyframes help-attention {
+  50% {
+    box-shadow: 0 0 0 8px rgb(154 27 27 / 0.25);
   }
 }

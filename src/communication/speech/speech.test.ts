@@ -298,3 +298,34 @@ it("keeps long sentences bounded and preserves words, punctuation and surrogate 
   expect(split.join("")).toBe(word);
   expect(split.every((chunk) => !/[\uD800-\uDBFF]$/u.test(chunk))).toBe(true);
 });
+
+it("releases speaking state when a voice never ends, then permits another selection", async () => {
+  vi.useFakeTimers();
+  const { speech, metrics } = setup();
+  const pending = expect(speech.speak("Thank you.")).rejects.toThrow("timed out");
+  const first = await utterance();
+  first.onstart?.();
+  expect(speech.isSpeaking()).toBe(true);
+  await vi.advanceTimersByTimeAsync(30000);
+  await pending;
+  expect(speech.isSpeaking()).toBe(false);
+  expect(metrics).not.toHaveBeenCalled();
+  const retry = speech.speak("Yes.");
+  const second = await utterance(1);
+  second.onstart?.();
+  second.onend?.();
+  await retry;
+  expect(speech.isSpeaking()).toBe(false);
+});
+
+it("uses an installed local voice when the selected online voice cannot work offline", async () => {
+  vi.stubGlobal("navigator", {...navigator, onLine:false});
+  const {speech,preferences} = setup();
+  await preferences.update({voiceId:"remote", privacyMode:"smartHybrid"});
+  const playing = speech.speak("Thank you.");
+  const next = await utterance();
+  expect(next.voice).toEqual(local);
+  next.onstart?.();
+  next.onend?.();
+  await playing;
+});

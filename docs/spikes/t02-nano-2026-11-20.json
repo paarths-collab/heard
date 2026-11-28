@@ -1,0 +1,582 @@
+{
+  "summary": {
+    "label": "on-device",
+    "mode": "only_on_device",
+    "cloudModel": "gemini-4-hydrogen",
+    "structured": true,
+    "when": "2026-11-20T04:09:13.924Z",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+    "replyHits": "4/20",
+    "abbreviationHits": "3/15",
+    "latencyMedianMs": 3575,
+    "latencyP95Ms": 4484,
+    "jsonOk": "35/35",
+    "fenced": 0,
+    "errors": 0,
+    "sources": [
+      "on_device"
+    ]
+  },
+  "items": [
+    {
+      "id": "q01",
+      "kind": "reply",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 23241.299999952316,
+      "source": "on_device",
+      "suggestions": [
+        "Yes, please; that would be lovely.",
+        "No, thank you; I’m alright.",
+        "That sounds wonderful; yes, please!",
+        "Maybe later; thank you though."
+      ],
+      "raw": "{\"suggestions\": [\"Yes, please; that would be lovely.\", \"No, thank you; I’m alright.\", \"That sounds wonderful; yes, please!\", \"Maybe later; thank you though.\"]}"
+    },
+    {
+      "id": "q02",
+      "kind": "reply",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3560.099999964237,
+      "source": "on_device",
+      "suggestions": [
+        "Yes, I'm good, thank you.",
+        "No, I'm too warm now.",
+        "Could you please get one?",
+        "That would be very kind."
+      ],
+      "raw": "{\"suggestions\": [\"Yes, I'm good, thank you.\", \"No, I'm too warm now.\", \"Could you please get one?\", \"That would be very kind.\"]}"
+    },
+    {
+      "id": "q03",
+      "kind": "reply",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3310,
+      "source": "on_device",
+      "suggestions": [
+        "I'd like the usual, please.",
+        "No, I'm not hungry now.",
+        "Pizza sounds really good today.",
+        "Coffee would be wonderful, thanks."
+      ],
+      "raw": "{\"suggestions\": [\"I'd like the usual, please.\", \"No, I'm not hungry now.\", \"Pizza sounds really good today.\", \"Coffee would be wonderful, thanks.\"]}"
+    },
+    {
+      "id": "q04",
+      "kind": "reply",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3271.5,
+      "source": "on_device",
+      "suggestions": [
+        "Yes, I slept really well.",
+        "No, not very well, thanks.",
+        "A little restless, yes.",
+        "Thanks for asking, I'm okay."
+      ],
+      "raw": "{\"suggestions\": [\"Yes, I slept really well.\",\"No, not very well, thanks.\",\"A little restless, yes.\",\"Thanks for asking, I'm okay.\"]}"
+    },
+    {
+      "id": "q05",
+      "kind": "reply",
+      "hit": true,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3317.800000011921,
+      "source": "on_device",
+      "suggestions": [
+        "Yes, a little.",
+        "No, I'm okay.",
+        "Could use some help.",
+        "I'm feeling alright, thanks."
+      ],
+      "raw": "{\"suggestions\": [\"Yes, a little.\", \"No, I'm okay.\", \"Could use some help.\", \"I'm feeling alright, thanks.\"]}"
+    },
+    {
+      "id": "q06",
+      "kind": "reply",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3983.400000035763,
+      "source": "on_device",
+      "suggestions": [
+        "Yes, please open the window.",
+        "No, I'd prefer it closed.",
+        "It's okay either way, thank you.",
+        "Could you open it, please?"
+      ],
+      "raw": "{\"suggestions\": [\"Yes, please open the window.\", \"No, I'd prefer it closed.\", \"It's okay either way, thank you.\", \"Could you open it, please?\"]}"
+    },
+    {
+      "id": "q07",
+      "kind": "reply",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3919,
+      "source": "on_device",
+      "suggestions": [
+        "Yes, please, I'd really like that.",
+        "No, thank you, I'm okay.",
+        "Maybe later, please note that.",
+        "I'm busy right now, thanks."
+      ],
+      "raw": "{\"suggestions\": [\"Yes, please, I'd really like that.\", \"No, thank you, I'm okay.\", \"Maybe later, please note that.\", \"I'm busy right now, thanks.\"]}"
+    },
+    {
+      "id": "q08",
+      "kind": "reply",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 4248.300000011921,
+      "source": "on_device",
+      "suggestions": [
+        "Yes, please! I'd love that.",
+        "No, thanks. I'm okay inside.",
+        "That sounds lovely. Yes.",
+        "I'm busy; another time, please."
+      ],
+      "raw": "{\"suggestions\": [\"Yes, please! I'd love that.\", \"No, thanks. I'm okay inside.\", \"That sounds lovely. Yes.\", \"I'm busy; another time, please.\"]}"
+    },
+    {
+      "id": "q09",
+      "kind": "reply",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3275.300000011921,
+      "source": "on_device",
+      "suggestions": [
+        "I'm doing okay, thank you.",
+        "I feel a little tired today.",
+        "I'm feeling quite good, yes.",
+        "I'm not feeling so good."
+      ],
+      "raw": "{\"suggestions\": [\"I'm doing okay, thank you.\", \"I feel a little tired today.\", \"I'm feeling quite good, yes.\", \"I'm not feeling so good.\"]}"
+    },
+    {
+      "id": "q10",
+      "kind": "reply",
+      "hit": true,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 2769.5,
+      "source": "on_device",
+      "suggestions": [
+        "Yes, please.",
+        "No, thank you.",
+        "I'm feeling unwell.",
+        "Could I have some water?"
+      ],
+      "raw": "{\"suggestions\": [\"Yes, please.\", \"No, thank you.\", \"I'm feeling unwell.\", \"Could I have some water?\"]}"
+    },
+    {
+      "id": "q11",
+      "kind": "reply",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3676.600000023842,
+      "source": "on_device",
+      "suggestions": [
+        "Yes, that sounds lovely to me.",
+        "No, Saturday doesn't work for me.",
+        "Maybe, let me check my schedule.",
+        "That's great, Priya's welcome!"
+      ],
+      "raw": "{\"suggestions\": [\"Yes, that sounds lovely to me.\", \"No, Saturday doesn't work for me.\", \"Maybe, let me check my schedule.\", \"That's great, Priya's welcome!\"]}"
+    },
+    {
+      "id": "q12",
+      "kind": "reply",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3636.800000011921,
+      "source": "on_device",
+      "suggestions": [
+        "Yes, please, that would be great!",
+        "No, thank you, I'm okay.",
+        "Something upbeat, if you please.",
+        "I'd prefer something calming now."
+      ],
+      "raw": "{\"suggestions\": [\"Yes, please, that would be great!\",\"No, thank you, I'm okay.\",\"Something upbeat, if you please.\",\"I'd prefer something calming now.\"]}"
+    },
+    {
+      "id": "q13",
+      "kind": "reply",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 4484,
+      "source": "on_device",
+      "suggestions": [
+        "Yes, please, that would be lovely.",
+        "No, thank you, I’m okay.",
+        "Maybe later, if you could.",
+        "Could we discuss something else?"
+      ],
+      "raw": "{\"suggestions\": [\"Yes, please, that would be lovely.\", \"No, thank you, I’m okay.\", \"Maybe later, if you could.\", \"Could we discuss something else?\"]}"
+    },
+    {
+      "id": "q14",
+      "kind": "reply",
+      "hit": true,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3161.600000023842,
+      "source": "on_device",
+      "suggestions": [
+        "Yes, please.",
+        "No, thank you.",
+        "I’m good, thanks.",
+        "Maybe later, please."
+      ],
+      "raw": "{\"suggestions\": [\"Yes, please.\",\"No, thank you.\",\"I’m good, thanks.\",\"Maybe later, please.\"]}"
+    },
+    {
+      "id": "q15",
+      "kind": "reply",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3882.800000011921,
+      "source": "on_device",
+      "suggestions": [
+        "Yes, please dim it a bit.",
+        "No, the light is fine.",
+        "Could you please turn it off?",
+        "I'm okay with this brightness."
+      ],
+      "raw": "{\"suggestions\": [\"Yes, please dim it a bit.\", \"No, the light is fine.\", \"Could you please turn it off?\", \"I'm okay with this brightness.\"]}"
+    },
+    {
+      "id": "q16",
+      "kind": "reply",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3811.5,
+      "source": "on_device",
+      "suggestions": [
+        "Ten works best, thank you.",
+        "Two is better for me.",
+        "Neither is ideal right now.",
+        "Just ten is fine, please."
+      ],
+      "raw": "{\"suggestions\": [\"Ten works best, thank you.\", \"Two is better for me.\", \"Neither is ideal right now.\", \"Just ten is fine, please.\"]}"
+    },
+    {
+      "id": "q17",
+      "kind": "reply",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 4482.5,
+      "source": "on_device",
+      "suggestions": [
+        "Yes, please call Tomas tonight.",
+        "No, I'm not feeling it.",
+        "Maybe another time, Tomas.",
+        "I'm busy tonight, thanks."
+      ],
+      "raw": "{\"suggestions\": [\"Yes, please call Tomas tonight.\", \"No, I'm not feeling it.\", \"Maybe another time, Tomas.\", \"I'm busy tonight, thanks.\"]}"
+    },
+    {
+      "id": "q18",
+      "kind": "reply",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 4431.099999964237,
+      "source": "on_device",
+      "suggestions": [
+        "Yes, please, that would be great.",
+        "No, I'm comfortable here, thanks.",
+        "Maybe later, I'll let you know.",
+        "I'm feeling okay right now."
+      ],
+      "raw": "{\"suggestions\": [\"Yes, please, that would be great.\", \"No, I'm comfortable here, thanks.\", \"Maybe later, I'll let you know.\", \"I'm feeling okay right now.\"]}"
+    },
+    {
+      "id": "q19",
+      "kind": "reply",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3932.099999964237,
+      "source": "on_device",
+      "suggestions": [
+        "Yes, it was really good!",
+        "No, I didn't like it.",
+        "It was okay, thanks.",
+        "I enjoyed a lot of it."
+      ],
+      "raw": "{\"suggestions\": [\"Yes, it was really good!\",\"No, I didn't like it.\",\"It was okay, thanks.\",\"I enjoyed a lot of it.\"]}"
+    },
+    {
+      "id": "q20",
+      "kind": "reply",
+      "hit": true,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3045.899999976158,
+      "source": "on_device",
+      "suggestions": [
+        "No, thank you.",
+        "Yes, please!",
+        "Maybe later, okay?",
+        "I'm good right now."
+      ],
+      "raw": "{\"suggestions\": [\"No, thank you.\",\"Yes, please!\",\"Maybe later, okay?\",\"I'm good right now.\"] }"
+    },
+    {
+      "id": "a01",
+      "kind": "abbreviation",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3136.199999988079,
+      "source": "on_device",
+      "suggestions": [
+        "I want to get to bed.",
+        "I will take great care.",
+        "I trust that good things.",
+        "I will try to be."
+      ],
+      "raw": "{\"suggestions\": [\"I want to get to bed.\", \"I will take great care.\", \"I trust that good things.\", \"I will try to be.\"] }"
+    },
+    {
+      "id": "a02",
+      "kind": "abbreviation",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 2436.199999988079,
+      "source": "on_device",
+      "suggestions": [
+        "I am careful.",
+        "I appreciate calm.",
+        "I admire creativity.",
+        "I accept challenge."
+      ],
+      "raw": "{\"suggestions\": [\"I am careful.\", \"I appreciate calm.\", \"I admire creativity.\", \"I accept challenge.\"]}"
+    },
+    {
+      "id": "a03",
+      "kind": "abbreviation",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3408.300000011921,
+      "source": "on_device",
+      "suggestions": [
+        "Certainly, I had a date.",
+        "Continually, I have a headache.",
+        "Certainly, I had a dazzling outfit.",
+        "Considering I had a dilemma."
+      ],
+      "raw": "{\"suggestions\": [\"Certainly, I had a date.\", \"Continually, I have a headache.\", \"Certainly, I had a dazzling outfit.\", \"Considering I had a dilemma.\"] }"
+    },
+    {
+      "id": "a04",
+      "kind": "abbreviation",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3095.2000000476837,
+      "source": "on_device",
+      "suggestions": [
+        "Please consider more snacks.",
+        "Perhaps consider making soup.",
+        "Perhaps consider making sandwiches.",
+        "Please consider making sandwiches."
+      ],
+      "raw": "{\"suggestions\": [\"Please consider more snacks.\", \"Perhaps consider making soup.\", \"Perhaps consider making sandwiches.\", \"Please consider making sandwiches.\"]}"
+    },
+    {
+      "id": "a05",
+      "kind": "abbreviation",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 4100.399999976158,
+      "source": "on_device",
+      "suggestions": [
+        "I need to understand better.",
+        "I trust that but...",
+        "I think you're the best.",
+        "I truly believe it's true."
+      ],
+      "raw": "{\"suggestions\": [\"I need to understand better.\", \"I trust that but...\", \"I think you're the best.\", \"I truly believe it's true.\"]}"
+    },
+    {
+      "id": "a06",
+      "kind": "abbreviation",
+      "hit": true,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3627.800000011921,
+      "source": "on_device",
+      "suggestions": [
+        "Thank you for helping.",
+        "That's a funny hat.",
+        "Tell your friends hello.",
+        "Today you feel happy."
+      ],
+      "raw": "{\"suggestions\": [\"Thank you for helping.\", \"That's a funny hat.\", \"Tell your friends hello.\", \"Today you feel happy.\"]}"
+    },
+    {
+      "id": "a07",
+      "kind": "abbreviation",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 4467.699999988079,
+      "source": "on_device",
+      "suggestions": [
+        "Please tell to Tom.",
+        "Potentially, that's too tough.",
+        "Protect the top to avoid.",
+        "Perhaps tell to the old."
+      ],
+      "raw": "{\"suggestions\": [\"Please tell to Tom.\", \"Potentially, that's too tough.\", \"Protect the top to avoid.\", \"Perhaps tell to the old.\"]}"
+    },
+    {
+      "id": "a08",
+      "kind": "abbreviation",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 2687.800000011921,
+      "source": "on_device",
+      "suggestions": [
+        "I am here.",
+        "I have help.",
+        "I am happy.",
+        "I am honest."
+      ],
+      "raw": "{\"suggestions\": [\"I am here.\", \"I have help.\", \"I am happy.\", \"I am honest.\"]}"
+    },
+    {
+      "id": "a09",
+      "kind": "abbreviation",
+      "hit": true,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 2771.199999988079,
+      "source": "on_device",
+      "suggestions": [
+        "Make him happy.",
+        "Maybe he's hungry.",
+        "Might help him.",
+        "My head hurts."
+      ],
+      "raw": "{\"suggestions\": [\"Make him happy.\", \"Maybe he's hungry.\", \"Might help him.\", \"My head hurts.\"]}"
+    },
+    {
+      "id": "a10",
+      "kind": "abbreviation",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3308.399999976158,
+      "source": "on_device",
+      "suggestions": [
+        "Could you tell what?",
+        "Could you trust what?",
+        "Could you tow what?",
+        "Could you try what?"
+      ],
+      "raw": "{\"suggestions\": [\"Could you tell what?\", \"Could you trust what?\", \"Could you tow what?\", \"Could you try what?\"]}"
+    },
+    {
+      "id": "a11",
+      "kind": "abbreviation",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3475.899999976158,
+      "source": "on_device",
+      "suggestions": [
+        "I want to go out.",
+        "I will take go home.",
+        "I will take good oath.",
+        "I wonder to go."
+      ],
+      "raw": "{\"suggestions\": [\"I want to go out.\", \"I will take go home.\", \"I will take good oath.\", \"I wonder to go.\"]}"
+    },
+    {
+      "id": "a12",
+      "kind": "abbreviation",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 2895.800000011921,
+      "source": "on_device",
+      "suggestions": [
+        "Please look more carefully.",
+        "Remember our meeting later.",
+        "Please look for more.",
+        "Remember your lunch."
+      ],
+      "raw": "{\"suggestions\": [\"Please look more carefully.\", \"Remember our meeting later.\", \"Please look for more.\", \"Remember your lunch.\"]}"
+    },
+    {
+      "id": "a13",
+      "kind": "abbreviation",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3575.2999999523163,
+      "source": "on_device",
+      "suggestions": [
+        "We trust it is.",
+        "What if I...",
+        "Wait, I understand.",
+        "Write this in."
+      ],
+      "raw": "{\"suggestions\": [\"We trust it is.\", \"What if I...\", \"Wait, I understand.\", \"Write this in.\"]}"
+    },
+    {
+      "id": "a14",
+      "kind": "abbreviation",
+      "hit": true,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3829.699999988079,
+      "source": "on_device",
+      "suggestions": [
+        "I love you very much.",
+        "I love you, my vampire.",
+        "I love you, my vitamins.",
+        "I love you, mom."
+      ],
+      "raw": "{\"suggestions\": [\"I love you very much.\", \"I love you, my vampire.\", \"I love you, my vitamins.\", \"I love you, mom.\"]}"
+    },
+    {
+      "id": "a15",
+      "kind": "abbreviation",
+      "hit": false,
+      "jsonOk": true,
+      "fenced": false,
+      "ms": 3988.800000011921,
+      "source": "on_device",
+      "suggestions": [
+        "I need more money.",
+        "I must make more money.",
+        "I must mind more.",
+        "I'm in mind."
+      ],
+      "raw": "{\"suggestions\": [\"I need more money.\", \"I must make more money.\", \"I must mind more.\", \"I'm in mind.\"]}"
+    }
+  ]
+}

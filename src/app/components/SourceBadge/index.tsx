@@ -11,10 +11,12 @@ export const sourceLabels = {
 export function SourceBadge({
   origin,
   latencyMs,
-}: Pick<Suggestion, "origin" | "latencyMs">) {
+  selectionCount,
+}: Pick<Suggestion, "origin" | "latencyMs" | "selectionCount">) {
   return (
     <small className={styles.source}>
       <span>{sourceLabels[origin]}</span>
+      {selectionCount !== undefined && <span>Chosen {selectionCount} {selectionCount === 1 ? "time" : "times"}</span>}
       {(origin === "device-ai" || origin === "cloud-ai") &&
         latencyMs !== undefined && <span>{Math.round(latencyMs)} ms</span>}
     </small>

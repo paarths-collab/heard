@@ -2,15 +2,12 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AddCaregiver, CaregiverList } from "../../../firebase/pairing";
 import { SelectionController } from "../../../accessibility/controller/SelectionController";
 import { ServicesContext, useServices } from "../../services/ServicesProvider";
-import { Panel, usePage, type Action } from "./Panel";
+import { Panel, type Action } from "./Panel";
 import styles from "./settings.module.css";
 
 export function Caregivers({ invite }: { invite: boolean }) {
-  const { prefs } = usePage();
   const content = invite ? <AddCaregiver /> : <CaregiverList />;
-  if (prefs.inputMethod === "gaze")
-    return <GazeCaregivers>{content}</GazeCaregivers>;
-  return <Panel title="Caregiver access">{content}</Panel>;
+  return <GazeCaregivers>{content}</GazeCaregivers>;
 }
 
 /** Pairing owns its actions. Project them into the same 2×2 grid as gaze navigation. */

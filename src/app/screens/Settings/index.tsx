@@ -28,6 +28,7 @@ const groups: Record<string, readonly string[]> = {
   Access: [
     "Input method",
     "Free access tools",
+    "Gaze Lab",
     "Dwell time",
     "Scan interval",
     "Head select gesture",
@@ -101,7 +102,7 @@ export default function Settings() {
             actions={[
               ...(children ?? Object.keys(groups)).map((label) => ({
                 label,
-                run: () => open(label),
+                run: () => (label === "Gaze Lab" ? navigate("/gaze-lab") : open(label)),
               })),
               ...(name === "Privacy and AI"
                 ? [{ label: "AI Dashboard", run: () => navigate("/ai") }]

@@ -19,6 +19,8 @@ export interface HeadTracker {
  */
 export async function startHeadTracker(
   onFrame: (frame: HeadFrame) => void,
+  /** A visible video element for a camera preview; otherwise a hidden one is used. */
+  preview?: HTMLVideoElement,
 ): Promise<HeadTracker> {
   const { FaceLandmarker, FilesetResolver } =
     await import("@mediapipe/tasks-vision");
@@ -27,7 +29,7 @@ export async function startHeadTracker(
     audio: false,
   });
   let landmarker: FaceLandmarkerInstance | undefined;
-  const video = document.createElement("video");
+  const video = preview ?? document.createElement("video");
   let frameRequest = 0;
   let stopped = false;
 

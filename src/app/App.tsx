@@ -11,6 +11,7 @@ import Settings from "./screens/Settings";
 import AIDashboard from "./screens/AIDashboard";
 import Pair from "./screens/Pair";
 import Calibrate from "./screens/Calibrate";
+import GazeLab from "./screens/GazeLab";
 
 export default function App() {
   const { pathname } = useLocation();
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="/ai" element={<AIDashboard />} />
         <Route path="/pair" element={<Pair />} />
         <Route path="/calibrate/:method" element={<Calibrate />} />
+        <Route path="/gaze-lab" element={<GazeLab />} />
       </Routes>
     </main>
   );

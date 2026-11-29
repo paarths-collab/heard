@@ -1,0 +1,183 @@
+.lab {
+  min-height: 100vh;
+  padding: var(--space-3);
+  box-sizing: border-box;
+}
+
+.header {
+  max-width: 46rem;
+  display: grid;
+  gap: var(--space-2);
+}
+.header h1,
+.header p {
+  margin: 0;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.controls button {
+  min-height: 56px;
+  padding: var(--space-1) var(--space-3);
+  font: inherit;
+  font-weight: 650;
+  color: var(--color-text);
+  background: var(--color-board-mint);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.controls button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+.controls button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.controls .primary {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-color: transparent;
+}
+
+.readout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+}
+.readout div {
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+}
+.readout dt {
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+.readout dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.readout dd[data-ok="true"] {
+  color: var(--color-focus);
+}
+.readout dd[data-ok="false"] {
+  color: var(--color-alert);
+}
+
+.result {
+  display: grid;
+  gap: 0.35rem;
+  padding: var(--space-2);
+  border-radius: var(--radius-panel);
+  border: 3px solid var(--color-focus);
+  background: var(--color-message);
+}
+.result[data-pass="false"] {
+  border-color: var(--color-alert);
+  background: var(--color-alert-surface);
+}
+.result strong {
+  font-size: 1.3rem;
+}
+
+.error {
+  color: var(--color-alert);
+  font-weight: 650;
+}
+
+.step {
+  position: fixed;
+  top: var(--space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  font-size: 1.25rem;
+  font-weight: 700;
+  background: var(--color-surface);
+  border: 2px solid var(--color-rule);
+  border-radius: 999px;
+  z-index: 3;
+}
+
+/* Calibration and accuracy targets: a large ring with a small centre to fix on. */
+.target {
+  position: fixed;
+  top: -28px;
+  left: -28px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 4px solid var(--color-primary);
+  background: radial-gradient(circle, var(--color-primary) 0 7px, transparent 8px);
+  z-index: 2;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .target {
+    animation: lab-pulse 1.2s ease-in-out infinite;
+  }
+}
+@keyframes lab-pulse {
+  50% {
+    box-shadow: 0 0 0 10px rgb(41 79 66 / 0.18);
+  }
+}
+
+/* Live estimate of where the person is looking. */
+.gaze {
+  position: fixed;
+  top: -18px;
+  left: -18px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgb(255 209 102 / 0.55);
+  border: 3px solid #b8860b;
+  z-index: 2;
+  pointer-events: none;
+  transition: transform 60ms linear;
+}
+.gaze[hidden] {
+  display: none;
+}
+
+.preview {
+  position: fixed;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  width: min(280px, 40vw);
+  margin: 0;
+  display: none;
+  z-index: 1;
+}
+.preview[data-visible="true"] {
+  display: block;
+}
+.preview video,
+.preview canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-control);
+  /* Mirror so moving left looks like moving left. */
+  transform: scaleX(-1);
+}
+.preview canvas {
+  position: absolute;
+  inset: 0;
+}
+.preview figcaption {
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  text-align: right;
+}

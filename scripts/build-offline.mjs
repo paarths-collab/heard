@@ -13,7 +13,7 @@ const { count, size, warnings } = await generateSW({
   swDest: "out/sw.js",
   navigateFallback: "/index.html",
   navigateFallbackAllowlist: [
-    /^\/(?:setup|keyboard|phrases|caregiver|settings|ai|pair|calibrate\/[^/?]+)?\/?(?:\?.*)?$/,
+    /^\/(?:setup|keyboard|phrases|caregiver|settings|ai|pair|gaze-lab|calibrate\/[^/?]+)?\/?(?:\?.*)?$/,
   ],
   // The on-device memory runtime (about 27 MB) is cached on first use rather
   // than at install, so the app stays quick to install. Its model is cached by

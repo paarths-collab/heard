@@ -297,6 +297,7 @@ Automated evidence (passing, logic only):
 
 Desktop steps (pending):
 
+0. Optional quick check first: open `/gaze-lab`, start the camera, calibrate and select **Measure accuracy**. Record the percentage.
 1. **Settings → Access → Input method**: choose webcam gaze. Run the nine-point calibration in normal room lighting. Since T31 the iris engine (MediaPipe) is used first; note if the app fell back to WebGazer.
 2. Record the measured accuracy on the four validation points shown by the app.
 3. On Home (four-target layout), attempt 10 selections of named tiles. Record hits, wrong tiles and timeouts.

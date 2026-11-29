@@ -23,6 +23,12 @@ it("describes the planned route before any result", () => {
   );
 });
 
+it("never claims the question stayed on the device when Cloud audio heard it", () => {
+  expect(routeStatus({ ...base, mode: "cloudEnhanced", origins: ["device-ai"], questionViaCloud: true })).toBe(
+    "Replies made on this device · the question was heard with Cloud audio.",
+  );
+});
+
 it("reports the route the SDK actually used after a result", () => {
   expect(routeStatus({ ...base, origins: ["history", "device-ai"] })).toBe(
     "Replies made on this device · the question did not leave it.",

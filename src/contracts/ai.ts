@@ -39,7 +39,7 @@ export interface ReplyContext {
   question: string;
   /** At most 3 recent conversation utterances, oldest first. */
   recentUtterances: string[];
-  /** At most 5 relevant approved phrase texts. */
+  /** Approved phrase texts; the AI service keeps at most 5 relevant ones for the prompt. */
   phrases: string[];
   /** At most 3 replies the user previously selected. */
   selectedHistory: string[];

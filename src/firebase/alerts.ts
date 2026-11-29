@@ -30,6 +30,28 @@ function toAlert(snapshot: DocumentSnapshot): HelpAlert | null {
   };
 }
 
+/** Online, a rejected write (rules, App Check, auth) fails within this time. */
+const CONFIRM_MS = 5000;
+
+/**
+ * Wait until the write is confirmed or clearly queued. Offline, the local
+ * cache keeps it and sends it when the connection returns, so that counts as
+ * done; online, a server rejection is reported so the person can try again.
+ */
+async function confirmWrite(write: Promise<void>, failure: string): Promise<void> {
+  write.catch(() => {}); // A late rejection, after reconnecting, must not go unhandled.
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const queued = new Promise<void>((resolve) => (timer = setTimeout(resolve, CONFIRM_MS)));
+  try {
+    await Promise.race([write, queued]);
+  } catch {
+    throw new Error(failure);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export class FirestoreHelpAlerts implements HelpAlertService {
   constructor(
     private db: Firestore,
@@ -39,11 +61,10 @@ export class FirestoreHelpAlerts implements HelpAlertService {
   async raise(): Promise<void> {
     const uid = this.auth.currentUser?.uid;
     if (!uid) throw new Error("Sign in so family members can receive help alerts.");
-    // Not awaited past the local write: offline, the cache queues it until the connection returns.
-    void setDoc(alertRef(this.db, uid), {
-      status: "active",
-      raisedAt: serverTimestamp(),
-    }).catch(() => {});
+    await confirmWrite(
+      setDoc(alertRef(this.db, uid), { status: "active", raisedAt: serverTimestamp() }),
+      "The help alert did not reach family.",
+    );
   }
 
   watch(listener: (alert: HelpAlert | null) => void): () => void {
@@ -83,10 +104,10 @@ export class FirestoreHelpAlerts implements HelpAlertService {
     const uid = this.auth.currentUser?.uid;
     if (!uid) return;
     // A resolved alert reads as no alert, on this device and on family devices.
-    void setDoc(alertRef(this.db, uid), {
-      status: "resolved",
-      resolvedAt: serverTimestamp(),
-    }).catch(() => {});
+    await confirmWrite(
+      setDoc(alertRef(this.db, uid), { status: "resolved", resolvedAt: serverTimestamp() }),
+      "Could not tell family you are OK.",
+    );
   }
 
   async acknowledge(profileId: string): Promise<void> {

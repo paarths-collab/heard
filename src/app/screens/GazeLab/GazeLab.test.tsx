@@ -4,14 +4,24 @@ import type { HeadFrame } from "../../../accessibility/head/gestures";
 import type { Landmark } from "../../../accessibility/gaze/iris";
 import { renderScreen } from "../../layout/testScreen";
 
-const camera = vi.hoisted(() => ({ onFrame: undefined as ((f: HeadFrame) => void) | undefined, stop: vi.fn() }));
+const camera = vi.hoisted(() => ({
+  onFrame: undefined as ((f: HeadFrame) => void) | undefined,
+  stop: vi.fn(),
+  /** When set, the camera finishes opening only once this resolves. */
+  gate: undefined as Promise<void> | undefined,
+}));
 vi.mock("../../../accessibility/head/tracker", () => ({
   startHeadTracker: vi.fn(async (onFrame: (f: HeadFrame) => void) => {
+    if (camera.gate) await camera.gate;
     camera.onFrame = onFrame;
     return { stop: camera.stop };
   }),
 }));
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  camera.gate = undefined;
+  camera.stop.mockClear();
+});
 // jsdom has no canvas; the preview overlay simply draws nothing.
 HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as unknown as HTMLCanvasElement["getContext"];
 
@@ -68,4 +78,31 @@ it("calibrates on simulated eyes and reports accuracy, without speaking", async 
 
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Stop camera" })));
   expect(camera.stop).toHaveBeenCalled();
+});
+
+it("releases a camera that finishes opening after the helper left the page", async () => {
+  let open!: () => void;
+  camera.gate = new Promise((resolve) => (open = resolve));
+  const { view } = await renderScreen("/gaze-lab");
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start camera" })));
+  expect(screen.getByRole("button", { name: "Starting camera…" })).toBeDisabled();
+  view.unmount();
+  expect(camera.stop).not.toHaveBeenCalled();
+  await act(async () => open());
+  expect(camera.stop).toHaveBeenCalledTimes(1);
+});
+
+it("gives switch users a registered way back to settings that also stops the camera", async () => {
+  const { selection, view } = await renderScreen("/gaze-lab", { inputMethod: "switch" });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start camera" })));
+  const exit = selection.getTargets().find((target) => target.label === "Back to settings");
+  expect(exit).toBeDefined();
+  // Scanning: the first press enters the section, the second picks the tile.
+  for (let press = 0; press < 2; press++)
+    act(() => {
+      selection.focus(exit!.id);
+      expect(selection.confirm("switch")).toBe(true);
+    });
+  expect(camera.stop).toHaveBeenCalled();
+  expect(view.container.querySelector("#gaze-lab-title")).toBeNull();
 });

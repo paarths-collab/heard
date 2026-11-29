@@ -21,6 +21,26 @@ export class SwitchHub {
   private status: SwitchStatus = { source: null, ready: false, last: null, error: "" };
   private readonly eventListeners = new Set<Listener<SwitchEvent>>();
   private readonly statusListeners = new Set<Listener<SwitchStatus>>();
+  private captures = 0;
+
+  /**
+   * A page with its own scanning demo (the Hardware Lab) takes SELECT and NEXT
+   * for itself, so they do not also drive app-wide scanning. Returns release.
+   */
+  capture(): () => void {
+    this.captures++;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.captures--;
+    };
+  }
+
+  /** SELECT and NEXT belong to a page's own demo right now. */
+  get captured(): boolean {
+    return this.captures > 0;
+  }
 
   getStatus(): SwitchStatus {
     return this.status;

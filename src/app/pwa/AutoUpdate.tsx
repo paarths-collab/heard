@@ -13,8 +13,24 @@ export const IDLE_FOR_MS = 4000;
  * True when reloading would interrupt nothing: no speech, no selection in
  * progress, no listening session or open question, and no unsent typing.
  */
+/** Someone is typing, or a form holds edits that a reload would lose. */
+function editing(): boolean {
+  if (typeof document === "undefined") return false;
+  const active = document.activeElement;
+  if (
+    active instanceof HTMLElement &&
+    (active.isContentEditable ||
+      active instanceof HTMLTextAreaElement ||
+      active instanceof HTMLSelectElement ||
+      (active instanceof HTMLInputElement && !["button", "submit", "reset", "checkbox", "radio", "range"].includes(active.type)))
+  )
+    return true;
+  return !!document.querySelector('[data-unsaved="true"]');
+}
+
 export function isIdle(services: Services): boolean {
   return (
+    !editing() &&
     !services.speech.isSpeaking() &&
     services.selection.getState().dwellTargetId === null &&
     !listeningSessionFor(services).active &&

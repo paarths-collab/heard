@@ -129,6 +129,9 @@ describe("ListeningSession", () => {
     expect(services.conversation.getState().recent).toMatchObject([
       { text: "Sam, would you like tea?", addressed: true },
     ]);
+    // The status line must not say this question stayed on the device.
+    expect(session.heardByCloud("Sam, would you like tea?")).toBe(true);
+    expect(session.heardByCloud("Typed question")).toBe(false);
   });
 
   it("accepts natural speech without a name during a started conversation and keeps at most three", async () => {

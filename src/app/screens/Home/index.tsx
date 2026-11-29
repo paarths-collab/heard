@@ -13,7 +13,7 @@ import {
 import { useInputMethod } from "../../layout/useInputMethod";
 import { useSelection } from "../../../accessibility/components/useSelection";
 import { RepliesSlot } from "./replies/RepliesSlot";
-import { listeningSessionFor, useListening } from "../../../listening";
+import { useListening } from "../../../listening";
 import { MicrophoneSetup } from "../../../listening/MicrophoneSetup";
 import { useServices } from "../../services/ServicesProvider";
 import {
@@ -100,21 +100,21 @@ export default function Home() {
     markWelcomed();
     setPanel(next);
   };
-  // Direct links (nav bar, voice commands): `?panel=conversation`, optionally `&listen=1`.
+  // Direct links (nav bar, voice commands) only open a section: `?panel=conversation`.
+  // They never start the microphone; capture starts only from a confirmed control
+  // or a fresh, explicit voice command.
   const [params, setParams] = useSearchParams();
   const linked = params.get("panel");
-  const listenNow = params.get("listen") === "1";
   const [openedLink, setOpenedLink] = useState<string | null>(null);
   if (isLinkable(linked) && openedLink !== linked) {
     setOpenedLink(linked);
     setPanel(linked);
   } else if (!linked && openedLink) setOpenedLink(null);
   useEffect(() => {
-    if (!isLinkable(linked) && !listenNow) return;
+    if (!linked) return;
     if (isLinkable(linked)) markWelcomed();
-    if (listenNow && !listeningSessionFor(services).active) void listeningSessionFor(services).start("auto");
     setParams({}, { replace: true });
-  }, [linked, listenNow, services, setParams]);
+  }, [linked, setParams]);
   const [microphoneSetup, setMicrophoneSetup] = useState(false);
   const resting = panel === "rest" || panel === "wake";
   // A new question opens its choices only after an in-progress selection ends,
@@ -219,8 +219,7 @@ export default function Home() {
     label: "I'm OK now",
     detail: "Cancel help alert",
     onActivate: () => {
-      void services.alerts.resolve();
-      playback.select("I'm OK now.");
+      playback.cancelHelp();
     },
   };
   function withCancelHelp(choices: Choice[]): Choice[] {

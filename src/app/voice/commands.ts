@@ -1,13 +1,13 @@
-/** What a voice command does: open a route, go back, or stop listening. */
+/** What a voice command does: open a route, go back, or start or stop listening. */
 export interface VoiceTarget {
-  /** Route to open, `"back"` or `"stop-listening"`. */
+  /** Route to open, `"back"`, `"start-listening"` or `"stop-listening"`. */
   to: string;
   /** Name shown in feedback, for example "Privacy settings". */
   label: string;
 }
 
 const settings = (section: string) => `/settings?section=${encodeURIComponent(section).replace(/%20/g, "+")}`;
-const home = (panel: string, listen = false) => `/?panel=${panel}${listen ? "&listen=1" : ""}`;
+const home = (panel: string) => `/?panel=${panel}`;
 
 interface Rule {
   /** Each phrase matches when all its words appear, in any order. */
@@ -24,7 +24,7 @@ const RULES: Rule[] = [
 
   // The conversation lives on Home; "start" also turns the microphone on.
   { phrases: ["conversation", "conversations", "talk", "chat", "replies", "reply", "answer", "questions", "talking page"], target: { to: home("conversation"), label: "Conversation" } },
-  { phrases: ["start conversation", "start listening", "begin conversation", "start talking", "listen", "turn on listening", "start the mic", "listen to my family", "listen to family", "talk to my family", "talk to family"], target: { to: home("conversation", true), label: "Conversation, listening" } },
+  { phrases: ["start conversation", "start listening", "begin conversation", "start talking", "listen", "turn on listening", "start the mic", "listen to my family", "listen to family", "talk to my family", "talk to family"], target: { to: "start-listening", label: "Conversation, listening" } },
   { phrases: ["stop listening", "stop conversation", "end conversation", "turn off listening", "stop the mic", "mute"], target: { to: "stop-listening", label: "Listening off" } },
   { phrases: ["speech controls", "stop speaking", "repeat", "repeat last", "read message"], target: { to: home("speech"), label: "Speech controls" } },
   { phrases: ["rest", "rest mode", "pause", "take a break", "sleep mode"], target: { to: home("rest"), label: "Rest mode" } },

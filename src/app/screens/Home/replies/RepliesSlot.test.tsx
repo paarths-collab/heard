@@ -93,7 +93,8 @@ it("shows local choices immediately, keeps their badges on duplicates and speaks
   expect(generate.mock.calls[0]?.[0]).toEqual({
     question: "Would you like help?",
     recentUtterances: ["Would you like help?"],
-    phrases: ["I need help."],
+    // Every approved phrase; the AI service keeps the 5 closest in meaning.
+    phrases: expect.arrayContaining(["I need help.", "Please adjust my pillow."]),
     selectedHistory: ["Please stay."],
     language: "en",
     // The compressed memory always travels with the request; the gateway gates it per route.
@@ -164,7 +165,8 @@ it("bounds personal context and renders at most four distinct suggestions", asyn
   expect(generate).toHaveBeenCalledOnce();
   const [context] = generate.mock.calls[0]!;
   expect(context.recentUtterances).toEqual(["Two", "Three", "Tea?"]);
-  expect(context.phrases).toHaveLength(5);
+  // All approved phrases go to the AI service, which bounds the prompt to 5.
+  expect(context.phrases).toEqual(expect.arrayContaining(Array.from({ length: 7 }, (_, i) => "Tea option " + i)));
   expect(context.selectedHistory).toHaveLength(3);
   const suggestions = new Set<string>();
   for (let page = 0; page < 5; page++) {
@@ -449,7 +451,7 @@ it("generates with the saved phrases when local history cannot be read", async (
   const generate = vi.spyOn(ai, "generateReplies");
   await ask("Need help?");
   expect(generate.mock.calls[0]?.[0]).toMatchObject({
-    phrases: ["I need help."],
+    phrases: expect.arrayContaining(["I need help."]),
     selectedHistory: [],
   });
   expect(row().getByText("Result available")).toBeVisible();

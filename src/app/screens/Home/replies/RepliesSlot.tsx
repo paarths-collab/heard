@@ -254,6 +254,7 @@ export function RepliesSlot({
               cloudText: !!prefs?.consent.cloudText,
               model,
               origins: shown.suggestions.map((reply) => reply.origin),
+              questionViaCloud: !!shown.question && listeningSessionFor(services).heardByCloud(shown.question),
             })}
           </p>
           {shown.question && (

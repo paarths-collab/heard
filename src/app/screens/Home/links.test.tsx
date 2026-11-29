@@ -16,3 +16,12 @@ it("ignores an unknown section and shows the board", async () => {
   await renderScreen("/?panel=nonsense");
   expect(screen.getByRole("button", { name: "I need help." })).toBeVisible();
 });
+
+it("never starts the microphone from a link", async () => {
+  const { ListeningSession } = await import("../../../listening/ListeningSession");
+  const start = (await import("vitest")).vi.spyOn(ListeningSession.prototype, "start");
+  await renderScreen("/?panel=conversation&listen=1");
+  expect(screen.getByRole("region", { name: "Conversation" })).toBeVisible();
+  expect(start).not.toHaveBeenCalled();
+  start.mockRestore();
+});

@@ -39,8 +39,21 @@ function createPlayback({
     try {
       await alerts.raise();
       update({ helpNotice: "" });
+    } catch (error) {
+      const signedOut = error instanceof Error && error.message.startsWith("Sign in");
+      update({
+        helpNotice: signedOut
+          ? "Sign in to alert family too."
+          : "Help alert did not reach family. Choose help again to retry.",
+      });
+    }
+  }
+  async function resolveHelp() {
+    try {
+      await alerts.resolve();
+      update({ helpNotice: "" });
     } catch {
-      update({ helpNotice: "Sign in to alert family too." });
+      update({ helpNotice: "Family may still see your help alert. Choose I'm OK now again." });
     }
   }
   async function play(
@@ -90,6 +103,11 @@ function createPlayback({
       const help = origin === "saved-phrase" && isHelpPhrase(text);
       if (help) void raiseHelp();
       void play(text, origin, false, help);
+    },
+    /** The person said they are OK: cancel the alert for family and say so. */
+    cancelHelp() {
+      void resolveHelp();
+      this.select("I'm OK now.");
     },
     stop() {
       ++request;

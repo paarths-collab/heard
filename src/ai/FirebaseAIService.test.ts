@@ -343,6 +343,14 @@ describe("FirebaseAIService text generation", () => {
     expect(JSON.stringify(emitted)).not.toContain("tea");
   });
 
+  it("keeps at most 5 approved phrases in the prompt when given the full list", async () => {
+    const { ai } = setup("private");
+    const many = Array.from({ length: 12 }, (_, i) => `Tea choice ${i}.`);
+    await ai.generateReplies({ ...ctx, phrases: many });
+    const prompt = sdk.models[0]!.generateContent.mock.calls[0]![0] as string;
+    expect(many.filter((text) => prompt.includes(text)).length).toBeLessThanOrEqual(5);
+  });
+
   it("ranks candidates matching personal history first", async () => {
     sdk.respond = () => reply('{"suggestions": ["No, thank you.", "Tea sounds lovely."]}', "on_device");
     const { ai } = setup("private");

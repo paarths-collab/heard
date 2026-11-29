@@ -45,3 +45,22 @@ it("waits while a question is open in the conversation", async () => {
   await act(() => vi.advanceTimersByTimeAsync(IDLE_FOR_MS + 1000));
   expect(apply).toHaveBeenCalledOnce();
 });
+
+it("waits while someone is typing or a form has unsaved edits", async () => {
+  vi.useFakeTimers();
+  const { apply } = mount();
+  const field = document.body.appendChild(document.createElement("input"));
+  field.focus();
+  await act(() => vi.advanceTimersByTimeAsync(IDLE_FOR_MS * 3));
+  expect(apply).not.toHaveBeenCalled();
+  field.blur();
+  const form = document.body.appendChild(document.createElement("form"));
+  form.dataset.unsaved = "true";
+  await act(() => vi.advanceTimersByTimeAsync(IDLE_FOR_MS * 3));
+  expect(apply).not.toHaveBeenCalled();
+  form.dataset.unsaved = "false";
+  await act(() => vi.advanceTimersByTimeAsync(IDLE_FOR_MS + 1000));
+  expect(apply).toHaveBeenCalledOnce();
+  field.remove();
+  form.remove();
+});

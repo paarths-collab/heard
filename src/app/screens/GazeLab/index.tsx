@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { LabExit } from "../../components/LabExit";
 import { startHeadTracker, type HeadTracker } from "../../../accessibility/head/tracker";
 import {
   pixels,
@@ -51,6 +52,8 @@ export default function GazeLab() {
   const dot = useRef<HTMLDivElement>(null);
   const tracker = useRef<HeadTracker | null>(null);
   const run = useRef<AbortController | null>(null);
+  /** Bumped by every start, stop and unmount; a start that resolves late stops itself. */
+  const lifetime = useRef(0);
 
   const latest = useRef<number[] | null>(null);
   const seenAt = useRef(-Infinity);
@@ -136,28 +139,42 @@ export default function GazeLab() {
   }, []);
 
   useEffect(() => () => {
+    lifetime.current++;
     run.current?.abort();
     tracker.current?.stop();
+    tracker.current = null;
   }, []);
 
   async function startCamera() {
     if (!video.current) return;
+    const mine = ++lifetime.current;
+    tracker.current?.stop();
+    tracker.current = null;
     setPhase("starting");
     setError("");
     try {
-      tracker.current = await startHeadTracker(
+      const started = await startHeadTracker(
         (frame) => onFrame(frame.points, frame.yaw === null, frame.t),
         video.current,
       );
+      // Stopped, restarted or left the page while the camera was opening:
+      // release it at once so the camera light never stays on.
+      if (mine !== lifetime.current) {
+        started.stop();
+        return;
+      }
+      tracker.current = started;
       setCameraOn(true);
       setPhase("ready");
     } catch {
+      if (mine !== lifetime.current) return;
       setError("Could not start the camera. Allow camera access and try again.");
       setPhase("error");
     }
   }
 
   function stopCamera() {
+    lifetime.current++;
     run.current?.abort();
     tracker.current?.stop();
     tracker.current = null;
@@ -260,9 +277,15 @@ export default function GazeLab() {
                 </button>
               </>
             )}
-            <button type="button" onClick={() => { stopCamera(); navigate("/settings?section=Input+method"); }}>
-              Back to settings
-            </button>
+            <LabExit
+              id="gaze-lab"
+              section="Gaze Lab"
+              label="Back to settings"
+              onExit={() => {
+                stopCamera();
+                navigate("/settings?section=Input+method");
+              }}
+            />
           </div>
 
           <dl className={styles.readout} aria-live="polite">

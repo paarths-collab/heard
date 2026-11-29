@@ -39,11 +39,25 @@ it("raises a family alert and speaks only when the help phrase is selected", asy
 
 it("still speaks help aloud when family alerts are unavailable", async () => {
   const { alerts, speech } = await renderScreen("/");
-  vi.spyOn(alerts, "raise").mockRejectedValue(new Error("signed out"));
+  vi.spyOn(alerts, "raise").mockRejectedValue(new Error("Sign in so family members can receive help alerts."));
   fireEvent.click(homeButton("I need help."));
   await act(async () => {});
   expect(speech.spoken).toEqual(["I need help."]);
   expect(screen.getByText("Sign in to alert family too.")).toBeVisible();
+});
+
+it("tells the person when a help alert did not reach family, and retries on the next help", async () => {
+  const { alerts, speech } = await renderScreen("/");
+  const raise = vi.spyOn(alerts, "raise").mockRejectedValueOnce(new Error("permission-denied"));
+  fireEvent.click(homeButton("I need help."));
+  await act(async () => {});
+  expect(speech.spoken).toEqual(["I need help."]);
+  expect(screen.getByText(/Help alert did not reach family\. Choose help again to retry\./)).toBeVisible();
+  fireEvent.click(homeButton("I need help."));
+  await act(async () => {});
+  expect(raise).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText(/did not reach family/)).toBeNull();
+  expect(notice()).toHaveTextContent("Help alert sent to family.");
 });
 
 it("marks an alert raised without a family connection as device-only", async () => {

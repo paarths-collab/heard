@@ -4,7 +4,7 @@ import { PreviewStore } from "./preview-store.mjs";
 const store=new PreviewStore("out");
 const port = Number(process.env.PORT || 5173);
 const types = {
-  ".html": "text/html; charset=utf-8", ".js": "text/javascript",
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript",
   ".css": "text/css", ".json": "application/json",
   ".webmanifest": "application/manifest+json", ".wasm": "application/wasm",
   ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2",

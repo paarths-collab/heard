@@ -10,6 +10,8 @@ import { usePhrases } from "./usePhrases";
  * and the emulated one:
  * - SELECT acts as the switch key (Space) for switch scanning.
  * - NEXT moves the highlight, for two-button scanning.
+ * - While a page captures the box (the Hardware Lab demo board), SELECT and
+ *   NEXT go only to that page.
  * - HELP says the help phrase, which also raises the family alert. The board
  *   only sends HELP after a one-second hold, so it is a deliberate choice.
  */
@@ -26,6 +28,8 @@ export function SwitchBridge() {
   useEffect(
     () =>
       switchHub.onEvent((event) => {
+        // A page with its own scanning demo handles SELECT and NEXT itself.
+        if ((event === "SELECT" || event === "NEXT") && switchHub.captured) return;
         if (event === "SELECT")
           window.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
         else if (event === "NEXT") selection.moveFocus("next");

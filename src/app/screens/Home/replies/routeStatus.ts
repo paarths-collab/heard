@@ -13,12 +13,15 @@ export function routeStatus({
   cloudText,
   model,
   origins,
+  questionViaCloud = false,
 }: {
   mode: PrivacyMode;
   cloudText: boolean;
   model: LocalModelStatus;
   /** Origins of the replies now shown; empty before any result. */
   origins: readonly SuggestionOrigin[];
+  /** The question was transcribed by Cloud audio, so it already left the device. */
+  questionViaCloud?: boolean;
 }): string {
   const cloud = cloudText && mode !== "private";
   if (origins.includes("cloud-ai")) {
@@ -28,7 +31,9 @@ export function routeStatus({
       : "Replies from Cloud AI · on-device AI isn't ready in this browser.";
   }
   if (origins.includes("device-ai"))
-    return "Replies made on this device · the question did not leave it.";
+    return questionViaCloud
+      ? "Replies made on this device · the question was heard with Cloud audio."
+      : "Replies made on this device · the question did not leave it.";
   if (mode === "cloudEnhanced" && cloud) return "Cloud Enhanced · replies use Cloud AI.";
   if (model === "available")
     return cloud

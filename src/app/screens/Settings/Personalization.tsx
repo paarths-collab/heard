@@ -136,6 +136,8 @@ export function Personalization() {
           { label: "Cancel", run: () => setDraft(undefined) },
         ]}
       >
+        {/* Typed notes are not lost to an automatic app update. */}
+        <span hidden data-unsaved={!!(draft.cues.trim() || draft.text.trim())} />
         {draft.step === "confirm" ? (
           <>
             <p>

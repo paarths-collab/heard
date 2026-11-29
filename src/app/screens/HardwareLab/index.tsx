@@ -8,6 +8,7 @@ import {
   disconnectArduinoSwitch,
   webSerialAvailable,
 } from "../../../accessibility/serial/webSerial";
+import { LabExit } from "../../components/LabExit";
 import { usePhrasePlayback } from "../../layout/phrasePlayback";
 import { switchStatusText, useSwitchStatus } from "../Settings/ArduinoSwitch";
 import styles from "./hardwareLab.module.css";
@@ -112,6 +113,9 @@ export default function HardwareLab() {
   }, [highlight]);
   useEffect(() => {
     const timer = setInterval(() => setHighlight((i) => (i + 1) % DEMO_TILES.length), SCAN_MS);
+    // The box drives this demo board only; the person's own switch (Space)
+    // still scans the page, so it can always reach "Back to settings".
+    const release = switchHub.capture();
     const off = switchHub.onEvent((event: SwitchEvent) => {
       if (event === "NEXT") setHighlight((i) => (i + 1) % DEMO_TILES.length);
       if (event === "SELECT") {
@@ -122,6 +126,7 @@ export default function HardwareLab() {
     });
     return () => {
       clearInterval(timer);
+      release();
       off();
     };
   }, [playback]);
@@ -176,9 +181,12 @@ export default function HardwareLab() {
           >
             {realBoard ? "Disconnect real Arduino" : "Connect real Arduino"}
           </button>
-          <button type="button" onClick={() => navigate("/settings?section=Arduino+switch")}>
-            Back to settings
-          </button>
+          <LabExit
+            id="hardware-lab"
+            section="Hardware Lab"
+            label="Back to settings"
+            onExit={() => navigate("/settings?section=Arduino+switch")}
+          />
         </div>
       </header>
 

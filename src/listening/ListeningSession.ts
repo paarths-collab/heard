@@ -154,6 +154,8 @@ export class ListeningSession {
   private capture: Capture | null = null;
   private transcription: AbortController | null = null;
   private cleanups: (() => void)[] = [];
+  /** Recent questions transcribed by Cloud audio, kept in memory only. */
+  private readonly cloudHeard: string[] = [];
 
   constructor(
     private readonly services: ListeningServices,
@@ -289,6 +291,11 @@ export class ListeningSession {
     this.set({status:"writing", route:null, paused:false, waitingForQuestion:false});
   }
 
+  /** The question text was transcribed by Cloud audio, so it left this device. */
+  heardByCloud(text: string): boolean {
+    return this.cloudHeard.includes(text.trim());
+  }
+
   private releaseCapture() {
     this.generation++;
     clearTimeout(this.readyDeadline);
@@ -412,6 +419,10 @@ export class ListeningSession {
         if (controller.signal.aborted) return;
         // Starting a conversation or requesting one recording is explicit intent
         // to answer the speaker. Natural speech does not need a wake name.
+        if (route === "cloud-audio") {
+          this.cloudHeard.push(text);
+          if (this.cloudHeard.length > 10) this.cloudHeard.shift();
+        }
         this.services.conversation.addUtterance(text, true);
         this.set({ latestQuestion: text, latestAddressed: true, message: null });
       } else {

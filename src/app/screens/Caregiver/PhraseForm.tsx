@@ -137,7 +137,18 @@ export function PhraseForm({
   }
 
   return (
-    <form className={styles.form} onSubmit={(event) => void submit(event)}>
+    <form
+      className={styles.form}
+      onSubmit={(event) => void submit(event)}
+      // Edits in progress hold back an automatic app update.
+      data-unsaved={
+        code !== (original?.code ?? "") ||
+        text !== (original?.text ?? "") ||
+        category !== (original?.category ?? "custom") ||
+        pinned !== (original?.pinned ?? false) ||
+        photo !== (original?.photo ?? null)
+      }
+    >
       <h2>{original ? "Edit phrase" : "New phrase"}</h2>
       <label className={styles.field}>
         Phrase text

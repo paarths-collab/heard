@@ -139,10 +139,12 @@ export function useReplies(prefs: LocalPreferences | undefined) {
     [request, phrases, question],
   );
   // Caregiver edits update the local tiles without starting another AI request.
-  const latestSaved = useRef(saved);
+  // The AI service gets every approved phrase and keeps the 5 closest in
+  // meaning, so a related phrase with no shared keyword still reaches it.
+  const latestApproved = useRef(phrases);
   useLayoutEffect(() => {
-    latestSaved.current = saved;
-  }, [saved]);
+    latestApproved.current = phrases;
+  }, [phrases]);
 
   const [generation, setGeneration] = useState<Generation>();
   if (generation && generation.request !== request) setGeneration(undefined);
@@ -175,7 +177,7 @@ export function useReplies(prefs: LocalPreferences | undefined) {
             recentUtterances: request.snapshot.recent
               .slice(-3)
               .map(({ text }) => text),
-            phrases: latestSaved.current.map(({ text }) => text),
+            phrases: latestApproved.current.map(({ text }) => text),
             selectedHistory: history.map(({ text }) => text),
             language: "en",
             // The compressed summary of everything learned, rebuilt after every use.

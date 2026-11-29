@@ -26,9 +26,14 @@ export function evaluationPreferences(
 ): LocalPreferences {
   if (route === "ONLY_IN_CLOUD" && !cloudAllowed(current))
     throw new AIError("consent-required");
+  // The fixed test set is scored without the person's notes, reply style or
+  // memory, so results are comparable and nothing personal reaches the cloud.
+  const { communicationProfile: _personal, ...rest } = current;
+  void _personal;
   return {
-    ...current,
+    ...rest,
     displayName: "Sam",
+    historyEnabled: false,
     privacyMode: route === "ONLY_ON_DEVICE" ? "private" : "cloudEnhanced",
   };
 }

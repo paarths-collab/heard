@@ -157,6 +157,24 @@ describe("fixed-route fixture scoring", () => {
     });
   });
 
+  it("scores without the person's notes, reply style or memory", () => {
+    const personal = {
+      ...DEFAULT_PREFERENCES,
+      historyEnabled: true,
+      communicationProfile: {
+        style: "brief" as const,
+        shareWithCloud: true,
+        notes: [{ id: "1", kind: "preference" as const, cues: "tea", text: "I like tea without sugar." }],
+      },
+    };
+    for (const route of ["ONLY_ON_DEVICE", "ONLY_IN_CLOUD"] as const) {
+      const view = evaluationPreferences(route, { ...personal, consent: { cloudText: true, cloudAudio: false }, privacyMode: "smartHybrid" });
+      expect(view.communicationProfile).toBeUndefined();
+      expect(view.historyEnabled).toBe(false);
+    }
+    expect(personal.communicationProfile.notes).toHaveLength(1);
+  });
+
   it("narrows each live consent read without editing preferences or exposing the display name", () => {
     const allowed = {
       ...DEFAULT_PREFERENCES,

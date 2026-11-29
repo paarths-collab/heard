@@ -13,8 +13,15 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      # The Firestore and Auth emulators need Java; without them the
+      # Security Rules tests would be skipped.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm test
+      - name: Tests, including Security Rules against the emulators
+        run: npx firebase emulators:exec --only firestore,auth --project demo-communication-assistant "npm test"
       - run: npm run build

@@ -57,8 +57,11 @@ export function VoiceCommand() {
       });
       return;
     }
-    // Pause a running conversation so the command is not taken as a family question.
-    const wasListening = conversation.active;
+    // Only an automatic session that is capturing would hear the command as a
+    // family question; pause just that. A one-question (manual) capture, or the
+    // microphone-off writing state, keeps its mode, question and deadline.
+    const before = conversation.getState();
+    const wasListening = conversation.active && before.mode === "auto" && before.status !== "writing";
     if (wasListening) conversation.stop();
     const listener = new ctor();
     listener.lang = "en-US";
@@ -77,8 +80,8 @@ export function VoiceCommand() {
     listener.onend = () => {
       recognition.current = null;
       const target = matchVoiceCommand(heard);
-      // Resume the paused conversation unless the command was to stop it.
-      if (wasListening && target?.to !== "stop-listening" && !target?.to.includes("listen=1"))
+      // Resume the paused conversation unless the command was to stop or restart it.
+      if (wasListening && target?.to !== "stop-listening" && target?.to !== "start-listening")
         void conversation.start("auto");
       if (failed === "not-allowed") {
         setState({ kind: "done", ok: false, message: "Allow the microphone to use voice commands." });
@@ -97,6 +100,13 @@ export function VoiceCommand() {
       if (target.to === "stop-listening") {
         conversation.stop();
         setState({ kind: "done", ok: true, message: `Heard “${heard}”. Listening is off.` });
+        return;
+      }
+      if (target.to === "start-listening") {
+        // A fresh, explicit spoken request: open the conversation and start capture.
+        navigate("/?panel=conversation");
+        if (!conversation.active) void conversation.start("auto");
+        setState({ kind: "done", ok: true, message: `Heard “${heard}”. Listening for your family.` });
         return;
       }
       setState({ kind: "done", ok: true, message: `Heard “${heard}”. Opening ${target.label}.` });

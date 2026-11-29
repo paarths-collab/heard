@@ -23,3 +23,21 @@ it("turns switch-box events into app actions", async () => {
   expect(raise).toHaveBeenCalledOnce();
   window.removeEventListener("keydown", keys, true);
 });
+
+it("leaves SELECT and NEXT to a page that captured the box, but still says help", async () => {
+  const { selection, speech } = await renderScreen("/", { inputMethod: "switch" });
+  const move = vi.spyOn(selection, "moveFocus");
+  const keys = vi.fn();
+  window.addEventListener("keydown", keys, true);
+  const release = switchHub.capture();
+  act(() => switchHub.emit("emulator", "SELECT"));
+  act(() => switchHub.emit("emulator", "NEXT"));
+  expect(keys).not.toHaveBeenCalled();
+  expect(move).not.toHaveBeenCalled();
+  await act(async () => switchHub.emit("emulator", "HELP"));
+  expect(speech.spoken.at(-1)).toBe("I need help.");
+  release();
+  act(() => switchHub.emit("emulator", "NEXT"));
+  expect(move).toHaveBeenCalledWith("next");
+  window.removeEventListener("keydown", keys, true);
+});

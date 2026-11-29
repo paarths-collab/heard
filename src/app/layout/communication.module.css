@@ -587,3 +587,16 @@ body:has(.shell[data-frame="true"]) main { padding: max(8px, env(safe-area-inset
     opacity: 0.25;
   }
 }
+
+/* Welcome and "How Heard works" text above their tiles. */
+.welcome {
+  margin: 0 0 var(--space-1);
+  max-width: 46rem;
+  font-size: 1.05rem;
+  color: var(--color-text);
+}
+ul.welcome {
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.35rem;
+}

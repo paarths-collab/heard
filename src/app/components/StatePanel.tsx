@@ -7,7 +7,10 @@ const labels = {
   result: "Result available",
   "model-unavailable":
     "On-device AI isn't available in this browser. Saved communication still works.",
-  "network-unavailable": "Network unavailable",
+  "network-unavailable":
+    "No internet connection. Saved phrases and on-device replies still work.",
+  "cloud-unavailable":
+    "Cloud AI isn't set up for this device yet. On-device replies and saved phrases still work.",
   "permission-required": "Permission required",
   "timed-out": "AI replies took too long. Retry, choose a saved phrase, or write your reply.",
   error: "Something went wrong.",

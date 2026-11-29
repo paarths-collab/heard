@@ -349,7 +349,8 @@ it.each([false, true])(
 );
 
 it.each<[AIErrorKind, string, string]>([
-  ["network", "Network unavailable", "Retry"],
+  ["network", "No internet connection. Saved phrases and on-device replies still work.", "Retry"],
+  ["cloud-unavailable", "Cloud AI isn't set up for this device yet. On-device replies and saved phrases still work.", "Retry"],
   ["consent-required", "Permission required", "Allow Cloud AI Predictions"],
   ["invalid-output", "Something went wrong.", "Retry"],
 ])(

@@ -37,6 +37,7 @@ type Phase =
   | "result"
   | "model-unavailable"
   | "network-unavailable"
+  | "cloud-unavailable"
   | "permission-required"
   | "timed-out"
   | "error";
@@ -65,6 +66,8 @@ function failure(error: unknown): Phase {
         return "model-unavailable";
       case "network":
         return "network-unavailable";
+      case "cloud-unavailable":
+        return "cloud-unavailable";
       case "consent-required":
         return "permission-required";
     }

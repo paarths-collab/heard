@@ -51,6 +51,8 @@ const reasons = {
   "consent-required":
     "Cloud text permission is required. Check privacy settings before retrying.",
   network: "Network unavailable. Check the connection and retry.",
+  "cloud-unavailable":
+    "The cloud refused the request. Check App Check (debug token or reCAPTCHA key) and AI Logic setup, then retry.",
   "model-unavailable":
     "Model unavailable. Check model readiness and configuration before retrying.",
   unknown: "The request failed. Check model configuration and retry.",

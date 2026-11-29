@@ -119,6 +119,8 @@ export type AITask = "replies" | "abbreviation" | "next-word";
 export type AIErrorKind =
   | "model-unavailable"
   | "network"
+  /** The cloud refused the request (for example App Check or project setup), while online. */
+  | "cloud-unavailable"
   | "consent-required"
   | "invalid-output"
   | "aborted"

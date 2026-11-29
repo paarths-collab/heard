@@ -24,6 +24,7 @@ import { HelperControls } from "../Settings/Panel";
 import { usePhrasePictures } from "../../components/usePhrasePictures";
 import { useHelpAlert } from "../../layout/useHelpAlert";
 import { isHelpPhrase } from "../../../contracts";
+import styles from "../../layout/communication.module.css";
 
 type Panel =
   | "essentials"
@@ -36,7 +37,28 @@ type Panel =
   | "reading"
   | "rest"
   | "wake"
-  | "help";
+  | "help"
+  | "welcome"
+  | "about";
+
+/** Remembers, in this browser only, that the welcome choices were shown. */
+export const WELCOME_KEY = "heard:welcomed:v1";
+function firstVisit() {
+  try {
+    return window.localStorage.getItem(WELCOME_KEY) === null;
+  } catch {
+    return false;
+  }
+}
+function markWelcomed() {
+  try {
+    window.localStorage.setItem(WELCOME_KEY, "1");
+  } catch {
+    /* Storage blocked: the welcome may show again next time. */
+  }
+}
+/** The demo question: replies appear at once, from memory, quick answers and AI. */
+export const DEMO_QUESTION = "Would you like some tea?";
 
 /** Spoken follow-ups after "I need help". Said aloud only; never stored or sent. */
 export const helpDetails = [
@@ -66,8 +88,12 @@ export default function Home() {
   const question = conversation.lastQuestion;
   const [seen, setSeen] = useState(question);
   const [panel, setPanel] = useState<Panel>(
-    question ? "replies" : "essentials",
+    question ? "replies" : firstVisit() ? "welcome" : "essentials",
   );
+  const finishWelcome = (next: Panel) => {
+    markWelcomed();
+    setPanel(next);
+  };
   const [microphoneSetup, setMicrophoneSetup] = useState(false);
   const resting = panel === "rest" || panel === "wake";
   // A new question opens its choices only after an in-progress selection ends,
@@ -285,6 +311,73 @@ export default function Home() {
             },
           ]}
         />
+      );
+      break;
+    case "welcome":
+      content = (
+        <TileSection
+          key="welcome"
+          id="welcome"
+          label="Welcome to Heard"
+          method={method}
+          choices={[
+            {
+              id: "start",
+              label: "Start talking now",
+              detail: "Tap or hold a phrase to say it",
+              onActivate: () => finishWelcome("essentials"),
+            },
+            {
+              id: "demo",
+              label: "Try a demo conversation",
+              detail: `"${DEMO_QUESTION}"`,
+              onActivate: () => {
+                finishWelcome("replies");
+                services.conversation.addUtterance(DEMO_QUESTION, true);
+              },
+            },
+            {
+              id: "setup",
+              label: "Set up for a person",
+              detail: "Names, voice, controls, privacy",
+              onActivate: () => {
+                markWelcomed();
+                navigate("/setup");
+              },
+            },
+            {
+              id: "about",
+              label: "How Heard works",
+              onActivate: () => setPanel("about"),
+            },
+          ]}
+        >
+          <p className={styles.welcome}>
+            Heard speaks for you, but only what you choose. Pick one to begin; you can change anything
+            later in Settings.
+          </p>
+        </TileSection>
+      );
+      break;
+    case "about":
+      content = (
+        <TileSection
+          key="about"
+          id="about"
+          label="How Heard works"
+          method={method}
+          back={back("welcome")}
+          choices={[
+            { id: "about-start", label: "Start talking now", onActivate: () => finishWelcome("essentials") },
+          ]}
+        >
+          <ul className={styles.welcome}>
+            <li>Choose a saved phrase, spell with the keyboard, or answer a question with suggested replies.</li>
+            <li>Nothing is said until you choose it.</li>
+            <li>Replies are made on this device when it can; the cloud is used only with your permission.</li>
+            <li>Choose with a mouse or touch, your head, your eyes or a switch: Settings, Access.</li>
+          </ul>
+        </TileSection>
       );
       break;
     case "help":

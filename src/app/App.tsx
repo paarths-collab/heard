@@ -15,6 +15,7 @@ import GazeLab from "./screens/GazeLab";
 import HardwareLab from "./screens/HardwareLab";
 import { SwitchBridge } from "./components/SwitchBridge";
 import { NavBar } from "./components/NavBar";
+import { AutoUpdate } from "./pwa/AutoUpdate";
 
 export default function App() {
   const { pathname } = useLocation();
@@ -27,6 +28,7 @@ export default function App() {
     <main>
       <NavBar />
       <SwitchBridge />
+      <AutoUpdate />
       <Routes>
         <Route path="/setup" element={<Setup />} />
         <Route path="/" element={<Home />} />

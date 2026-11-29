@@ -135,6 +135,9 @@ export function toAIError(err: unknown, signal?: AbortSignal): AIError {
     "parse-failed": "invalid-output",
   };
   let kind: AIErrorKind = (typeof code === "string" && kinds[code]) || "unknown";
+  // An HTTP refusal is not a network outage: say the cloud is not set up yet.
+  const status = (err as { customErrorData?: { status?: unknown } } | null)?.customErrorData?.status;
+  if (code === "fetch-error" && (status === 401 || status === 403)) kind = "cloud-unavailable";
   if (kind === "unknown" && (err instanceof TypeError || navigator.onLine === false)) {
     kind = "network";
   }

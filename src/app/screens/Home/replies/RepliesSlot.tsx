@@ -191,7 +191,7 @@ export function RepliesSlot({
     ),
   );
   if (
-    ["error", "network-unavailable", "timed-out"].includes(shown.phase) ||
+    ["error", "network-unavailable", "cloud-unavailable", "timed-out"].includes(shown.phase) ||
     (shown.phase === "model-unavailable" && !display.offerCloud)
   ) {
     tiles.push(action("retry", "Retry", replyToLast));

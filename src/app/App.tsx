@@ -12,6 +12,8 @@ import AIDashboard from "./screens/AIDashboard";
 import Pair from "./screens/Pair";
 import Calibrate from "./screens/Calibrate";
 import GazeLab from "./screens/GazeLab";
+import HardwareLab from "./screens/HardwareLab";
+import { SwitchBridge } from "./components/SwitchBridge";
 
 export default function App() {
   const { pathname } = useLocation();
@@ -22,6 +24,7 @@ export default function App() {
   }, [pathname, session]);
   return (
     <main>
+      <SwitchBridge />
       <Routes>
         <Route path="/setup" element={<Setup />} />
         <Route path="/" element={<Home />} />
@@ -33,6 +36,7 @@ export default function App() {
         <Route path="/pair" element={<Pair />} />
         <Route path="/calibrate/:method" element={<Calibrate />} />
         <Route path="/gaze-lab" element={<GazeLab />} />
+        <Route path="/hardware-lab" element={<HardwareLab />} />
       </Routes>
     </main>
   );

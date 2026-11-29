@@ -1,0 +1,78 @@
+# Heard switch box
+
+A small Arduino box with big buttons. It lets someone use Heard with one, two or three switches instead of a screen or keyboard.
+
+The firmware is in `heard-switch/heard-switch.ino`. The compiled file is `public/firmware/heard-switch.hex`. Licence: GPL-3.0-or-later.
+
+## Parts
+
+| Part | Approx. price |
+| --- | --- |
+| Arduino Uno or Uno clone (ATmega328P) | $5 to $10 |
+| Arcade push buttons, 30 mm or larger (green, blue, red) | $1 to $3 each |
+| Jumper wires or hook-up wire | $2 to $5 |
+| USB cable for the Uno (usually USB-B) | $2 to $4 |
+| Optional: project box, 3.5 mm jacks for adapted switches | $5 to $10 |
+
+You only need the green button to start. Blue and red are optional.
+
+## Wiring
+
+Each button has two legs. Connect one leg to the pin and the other leg to GND. No resistors are needed: the firmware turns on the Uno's internal pull-up resistors.
+
+| Button | Colour | Uno pin | Other leg |
+| --- | --- | --- | --- |
+| SELECT | Green | 2 | GND |
+| NEXT | Blue | 3 | GND |
+| HELP | Red | 4 | GND |
+| Feedback LED | Built in | 13 | (on the board) |
+
+The built-in LED blinks once for each event and three times for HELP.
+
+## Flash the firmware
+
+Arduino IDE: open `firmware/heard-switch/heard-switch.ino`, choose board **Arduino Uno**, choose the port, then click **Upload**.
+
+arduino-cli:
+
+```bash
+arduino-cli core install arduino:avr
+arduino-cli upload -p <port> --fqbn arduino:avr:uno firmware/heard-switch
+```
+
+`upload` compiles first if needed. Find the port with `arduino-cli board list`.
+
+To rebuild `public/firmware/heard-switch.hex`, run:
+
+```bash
+firmware/build.sh
+```
+
+The macOS AVR compiler in `arduino:avr` 1.8.8 is Intel-only. On Apple Silicon without Rosetta, the script compiles inside a Linux Docker container instead, so Docker must be running.
+
+## Protocol
+
+USB serial, 9600 baud. Each message is one ASCII line ending in a newline (the board sends `\r\n`; the app strips `\r`).
+
+| Line | When |
+| --- | --- |
+| `HELLO HEARD 1` | Once at boot. `1` is the protocol version. |
+| `SELECT` | Green button pressed. Once per press. Holding does not repeat. |
+| `NEXT` | Blue button pressed. Once per press. Holding does not repeat. |
+| `HELP` | Red button held for 1 second. Once per hold. Release before it can fire again. |
+| `PING` | Every 5 seconds, so the app knows the box is still connected. |
+
+Every button must be stable for 30 ms before it counts. This filters out contact bounce.
+
+## Connect in Heard
+
+1. Plug the box into the computer with USB.
+2. Open Heard in Chrome or Edge (Web Serial is needed).
+3. Go to **Settings → Access → Arduino switch → Connect** and pick the board's port.
+4. Choose **Switch scanning** as the access method.
+
+## Try it without hardware
+
+The Hardware Lab page (`/hardware-lab`) runs the same `.hex` file in an emulator in the browser. You can press the virtual buttons and watch the serial lines.
+
+You can also open the circuit at [wokwi.com](https://wokwi.com): create a new Arduino Uno project, then paste `heard-switch/diagram.json` and `heard-switch/heard-switch.ino`.

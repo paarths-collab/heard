@@ -6,7 +6,7 @@ export function generateStaticParams() {
   return [
     [], ["setup"], ["keyboard"], ["phrases"], ["caregiver"], ["settings"],
     ["ai"], ["pair"], ["calibrate", "head"], ["calibrate", "gaze"],
-    ["calibrate", "pointer"], ["calibrate", "switch"], ["gaze-lab"],
+    ["calibrate", "pointer"], ["calibrate", "switch"], ["gaze-lab"], ["hardware-lab"],
   ].map((slug) => ({ slug }));
 }
 

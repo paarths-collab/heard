@@ -1,0 +1,4 @@
+[wokwi]
+version = 1
+# Prebuilt firmware used by the Heard web app. Rebuild with firmware/build.sh.
+firmware = "../../public/firmware/heard-switch.hex"

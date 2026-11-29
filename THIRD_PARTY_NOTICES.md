@@ -8,6 +8,7 @@ The tables cover direct dependencies and the transitive packages in `package-loc
 | --- | --- | --- |
 | `@huggingface/transformers` | 4.3.2 | Apache-2.0 |
 | `@mediapipe/tasks-vision` | 1.2.3 | Apache-2.0 |
+| `avr8js` | 0.21.1 | MIT |
 | `firebase` | 13.4.0 | Apache-2.0 |
 | `idb` | 8.0.4 | ISC |
 | `next` | 16.4.6 | MIT |
@@ -60,6 +61,10 @@ The self-hosted Tasks Vision loaders and WASM come from the locked `@mediapipe/t
 `@huggingface/transformers` (Apache-2.0) runs the sentence-embedding model `Xenova/all-MiniLM-L6-v2`, an ONNX conversion of `sentence-transformers/all-MiniLM-L6-v2` (Apache-2.0), entirely in the browser. The browser downloads the quantized model from Hugging Face on first use and caches it; no user text is sent. [Model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
 
 Its bundled dependencies: `onnxruntime-web` and `onnxruntime-common` (MIT), `@huggingface/tokenizers` (Apache-2.0), `@huggingface/jinja` (MIT), `flatbuffers` and `long` (Apache-2.0), `protobufjs` (BSD-3-Clause), `guid-typescript` (ISC) and `platform` (MIT). The ONNX Runtime WebAssembly files are copied from the locked `onnxruntime-web` package into `public/ort/` at build time (`scripts/copy-ort.mjs`) and served from this site.
+
+## Switch-box firmware and emulator
+
+`public/firmware/heard-switch.hex` is compiled from `firmware/heard-switch/heard-switch.ino` (GPL-3.0-or-later) with the Arduino AVR core 1.8.8, whose runtime is LGPL-2.1-or-later; the source is available from the Arduino project. The Hardware Lab runs this file in `avr8js` (MIT, by Uri Shaked / Wokwi). [Arduino AVR core](https://github.com/arduino/ArduinoCore-avr) · [avr8js](https://github.com/wokwi/avr8js)
 
 ## WebGazer notice
 

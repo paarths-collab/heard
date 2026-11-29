@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "author": "Heard",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-arduino-uno", "id": "uno", "top": 0, "left": 0, "attrs": {} },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnSelect",
+      "top": -140,
+      "left": 20,
+      "attrs": { "color": "green", "label": "SELECT" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnNext",
+      "top": -140,
+      "left": 130,
+      "attrs": { "color": "blue", "label": "NEXT" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnHelp",
+      "top": -140,
+      "left": 240,
+      "attrs": { "color": "red", "label": "HELP" }
+    }
+  ],
+  "connections": [
+    [ "btnSelect:1.r", "uno:2", "green", [ "v0" ] ],
+    [ "btnSelect:2.l", "uno:GND.1", "black", [ "v0" ] ],
+    [ "btnNext:1.r", "uno:3", "blue", [ "v0" ] ],
+    [ "btnNext:2.l", "uno:GND.1", "black", [ "v0" ] ],
+    [ "btnHelp:1.r", "uno:4", "red", [ "v0" ] ],
+    [ "btnHelp:2.l", "uno:GND.1", "black", [ "v0" ] ]
+  ],
+  "dependencies": {}
+}

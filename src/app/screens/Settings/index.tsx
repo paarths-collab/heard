@@ -8,6 +8,7 @@ import { PhrasePictures } from "./PhrasePictures";
 import { Personalization } from "./Personalization";
 import { Caregivers } from "./Caregivers";
 import { AccessTools } from "./AccessTools";
+import { ArduinoSwitch } from "./ArduinoSwitch";
 import {
   Gesture,
   History,
@@ -28,6 +29,7 @@ const groups: Record<string, readonly string[]> = {
   Access: [
     "Input method",
     "Free access tools",
+    "Arduino switch",
     "Gaze Lab",
     "Dwell time",
     "Scan interval",
@@ -78,6 +80,8 @@ export default function Settings() {
     switch (name) {
       case "Free access tools":
         return <AccessTools />;
+      case "Arduino switch":
+        return <ArduinoSwitch />;
       case "Head select gesture":
         return <Gesture />;
       case "Four-target keyboard":

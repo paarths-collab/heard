@@ -122,7 +122,7 @@
 .field input { border-radius: 0.75rem; }
 .preview { border-radius: var(--radius-control); }
 body:has(.screen[data-frame="true"]) main { padding: 8px; }
-.screen[data-frame="true"] { height: calc(100dvh - 16px); display: flex; flex-direction: column; gap: 6px; }
+.screen[data-frame="true"] { height: calc(100dvh - 16px - var(--nav-space, 0px)); display: flex; flex-direction: column; gap: 6px; }
 .screen[data-frame="true"] h1 { font-size: 1.2rem; }
 .screen[data-frame="true"] .eyebrow { margin: 0; font-size: 0.8rem; }
 .screen[data-frame="true"] .panel { flex: 1; min-height: 0; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 6px; }

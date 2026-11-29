@@ -37,7 +37,12 @@ function withDefaults(current?: Partial<LocalPreferences>): LocalPreferences {
 }
 
 /** All repositories share a connection, or one session's memory when opening fails. */
-export function createLocalStorage(name: string | null, initialPreferences: Partial<LocalPreferences> = {}) {
+export function createLocalStorage(
+  name: string | null,
+  initialPreferences: Partial<LocalPreferences> = {},
+  /** Memory-only stores: selections restored from the same browser tab. */
+  initialSelections: readonly SelectedResponse[] = [],
+) {
   let connection:
     Promise<Awaited<ReturnType<typeof openLocalDatabase>> | null> | undefined;
   const database = () =>
@@ -47,7 +52,9 @@ export function createLocalStorage(name: string | null, initialPreferences: Part
 
   const changes = new Emitter<LocalPreferences>();
   let memoryPrefs = withDefaults(structuredClone(initialPreferences));
-  const memorySelections = new Map<string, SelectedResponse>();
+  const memorySelections = new Map<string, SelectedResponse>(
+    initialSelections.map((entry) => [responseKey(entry.text), structuredClone(entry)]),
+  );
   let memoryModel: string | null = null;
   const memoryEvents: EvaluationRecord[] = [];
 

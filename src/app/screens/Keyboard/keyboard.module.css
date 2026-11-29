@@ -140,7 +140,7 @@ body:has(.keyboard) {
 }
 
 body:has(.keyboard[data-frame="true"]) main { padding: 8px; }
-.keyboard[data-frame="true"] { height: calc(100dvh - 16px); display: flex; flex-direction: column; gap: 6px; }
+.keyboard[data-frame="true"] { height: calc(100dvh - 16px - var(--nav-space, 0px)); display: flex; flex-direction: column; gap: 6px; }
 .keyboard[data-frame="true"] h1 { font-size: 1.15rem; }
 .keyboard[data-frame="true"] .composition { flex: 0 0 auto; height: 2.6em; margin: 0; padding: 6px 10px; font-size: clamp(1.2rem, 2.5vw, 1.8rem); }
 .keyboard[data-frame="true"] .status { margin: 0; min-height: 1.4em; font-size: 0.85rem; line-height: 1.3; }

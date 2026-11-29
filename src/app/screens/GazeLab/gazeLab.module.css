@@ -1,5 +1,5 @@
 .lab {
-  min-height: 100vh;
+  min-height: calc(100vh - var(--nav-space, 0px));
   padding: var(--space-3);
   box-sizing: border-box;
 }

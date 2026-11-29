@@ -4,7 +4,7 @@ import { ServicesProvider } from "../app/services/ServicesProvider";
 import { type LocalStore } from "../storage";
 import { firebaseError, getFirebase } from "./client";
 import { storageForUser } from "./accountStorage";
-import { createGuestStorage } from "../storage/guest";
+import { clearGuestSession, createGuestStorage } from "../storage/guest";
 
 interface Session {
   revision: number;
@@ -36,6 +36,8 @@ export function AccountSession({ children }: PropsWithChildren) {
       lifetime?.abort();
       lifetime = new AbortController();
       const { signal } = lifetime;
+      // A guest's tab memory belongs to that visit only; signing in ends it.
+      if (user) clearGuestSession();
       setSession({
         uid,
         revision: ++revision.current,

@@ -28,6 +28,8 @@
   --space-3: 1.5rem;
   --space-4: 2rem;
   --tile-min: 120px;
+  /* Height of the page navigation bar, reserved only while it is shown. */
+  --nav-height: 56px;
   --font-size-body: 1.125rem;
   --font-size-title: 2rem;
   --focus-ring: 3px solid var(--color-focus);
@@ -44,6 +46,10 @@ body {
 
 main {
   padding: var(--space-4);
+}
+/* Screens sized to the viewport leave room for the navigation bar. */
+main:has(> [data-app-nav]) {
+  --nav-space: calc(var(--nav-height) + var(--space-2));
 }
 
 h1 {

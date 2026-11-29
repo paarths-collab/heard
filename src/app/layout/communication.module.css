@@ -1,6 +1,6 @@
 .shell {
   max-width: 76rem;
-  min-height: calc(100dvh - 2 * var(--space-4));
+  min-height: calc(100dvh - 2 * var(--space-4) - var(--nav-space, 0px));
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -477,7 +477,7 @@ body:has(.shell[data-frame="true"]) main { padding: max(8px, env(safe-area-inset
 .shell[data-frame="true"], .shell[data-board="true"][data-frame="true"] {
   box-sizing: border-box;
   width: 100%;
-  height: calc(100dvh - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
+  height: calc(100dvh - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)) - var(--nav-space, 0px));
   min-height: 0;
   margin: 0 auto;
   display: flex;

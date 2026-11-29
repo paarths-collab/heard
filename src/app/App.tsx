@@ -14,6 +14,7 @@ import Calibrate from "./screens/Calibrate";
 import GazeLab from "./screens/GazeLab";
 import HardwareLab from "./screens/HardwareLab";
 import { SwitchBridge } from "./components/SwitchBridge";
+import { NavBar } from "./components/NavBar";
 
 export default function App() {
   const { pathname } = useLocation();
@@ -24,6 +25,7 @@ export default function App() {
   }, [pathname, session]);
   return (
     <main>
+      <NavBar />
       <SwitchBridge />
       <Routes>
         <Route path="/setup" element={<Setup />} />

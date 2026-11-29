@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useInputMethod } from "../../layout/useInputMethod";
+import { VoiceCommand } from "../../voice/VoiceCommand";
 import styles from "./navBar.module.css";
 
 const primary = [
@@ -62,6 +63,7 @@ export function NavBar() {
           </details>
         </li>
       </ul>
+      <VoiceCommand />
     </nav>
   );
 }

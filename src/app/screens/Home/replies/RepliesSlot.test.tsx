@@ -419,6 +419,10 @@ it("keeps all replies, consent and navigation reachable within four gaze targets
     choose("Next reply page");
   choose("First reply page");
   act(() => ai.setStatus("unavailable"));
+  // The helper's cloud choice comes after the patient's answers, still within reach.
+  expect(row().queryByRole("button", { name: "Allow Cloud AI Predictions" })).toBeNull();
+  while (!row().queryByRole("button", { name: "Allow Cloud AI Predictions" }))
+    choose("Next reply page");
   choose("Allow Cloud AI Predictions");
   choose("Cancel");
   choose("Conversation");

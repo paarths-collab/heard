@@ -1,0 +1,78 @@
+.voice {
+  position: relative;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.button svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+.button[data-listening="true"] {
+  background: var(--color-alert);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .button[data-listening="true"] {
+    animation: voice-pulse 1.2s ease-in-out infinite;
+  }
+}
+@keyframes voice-pulse {
+  50% {
+    box-shadow: 0 0 0 7px rgb(154 27 27 / 0.2);
+  }
+}
+
+/* Floats under the bar, so showing feedback never moves the page. */
+.feedback {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  right: 0;
+  width: min(26rem, 80vw);
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+  box-shadow: 0 10px 28px rgb(35 52 45 / 0.16);
+  z-index: 6;
+}
+.feedback[data-visible="false"] {
+  display: none;
+}
+.feedback[data-ok="true"] {
+  border-color: var(--color-focus);
+}
+.feedback[data-ok="false"] {
+  border-color: var(--color-alert);
+}
+
+.link {
+  display: block;
+  margin-top: 0.4rem;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-focus);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}

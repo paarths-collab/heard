@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { TileSection, type Choice } from "../../components/TileSection";
 import { PagedText } from "../../components/PagedText";
 import { StatePanel } from "../../components/StatePanel";
@@ -13,7 +13,7 @@ import {
 import { useInputMethod } from "../../layout/useInputMethod";
 import { useSelection } from "../../../accessibility/components/useSelection";
 import { RepliesSlot } from "./replies/RepliesSlot";
-import { useListening } from "../../../listening";
+import { listeningSessionFor, useListening } from "../../../listening";
 import { MicrophoneSetup } from "../../../listening/MicrophoneSetup";
 import { useServices } from "../../services/ServicesProvider";
 import {
@@ -57,6 +57,12 @@ function markWelcomed() {
     /* Storage blocked: the welcome may show again next time. */
   }
 }
+/** Home sections that can be opened directly: `/?panel=conversation`. */
+export const LINKABLE_PANELS = ["essentials", "sections", "tools", "speech", "conversation", "recording", "replies", "rest"] as const;
+type LinkablePanel = (typeof LINKABLE_PANELS)[number];
+const isLinkable = (value: string | null): value is LinkablePanel =>
+  !!value && (LINKABLE_PANELS as readonly string[]).includes(value);
+
 /** The demo question: replies appear at once, from memory, quick answers and AI. */
 export const DEMO_QUESTION = "Would you like some tea?";
 
@@ -94,6 +100,21 @@ export default function Home() {
     markWelcomed();
     setPanel(next);
   };
+  // Direct links (nav bar, voice commands): `?panel=conversation`, optionally `&listen=1`.
+  const [params, setParams] = useSearchParams();
+  const linked = params.get("panel");
+  const listenNow = params.get("listen") === "1";
+  const [openedLink, setOpenedLink] = useState<string | null>(null);
+  if (isLinkable(linked) && openedLink !== linked) {
+    setOpenedLink(linked);
+    setPanel(linked);
+  } else if (!linked && openedLink) setOpenedLink(null);
+  useEffect(() => {
+    if (!isLinkable(linked) && !listenNow) return;
+    if (isLinkable(linked)) markWelcomed();
+    if (listenNow && !listeningSessionFor(services).active) void listeningSessionFor(services).start("auto");
+    setParams({}, { replace: true });
+  }, [linked, listenNow, services, setParams]);
   const [microphoneSetup, setMicrophoneSetup] = useState(false);
   const resting = panel === "rest" || panel === "wake";
   // A new question opens its choices only after an in-progress selection ends,

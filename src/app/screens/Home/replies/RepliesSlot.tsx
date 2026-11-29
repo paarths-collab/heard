@@ -114,13 +114,6 @@ export function RepliesSlot({
   }
 
   const tiles: ReactElement[] = [];
-  if (display.offerCloud) {
-    tiles.push(
-      action("allow-cloud", "Allow Cloud AI Predictions", () =>
-        setDialog(true),
-      ),
-    );
-  }
   if (shown.question && !shown.requested) {
     tiles.push(action("last-question", "Reply to last question", replyToLast));
   }
@@ -156,6 +149,14 @@ export function RepliesSlot({
         ),
       );
     }
+  }
+  // A helper's decision: after the answers, so the patient's choices come first.
+  if (display.offerCloud) {
+    tiles.push(
+      action("allow-cloud", "Allow Cloud AI Predictions", () =>
+        setDialog(true),
+      ),
+    );
   }
   if (shown.requested && shown.suggestions.length < 4) {
     tiles.push(action("more", "More options", () => navigate("/phrases")));

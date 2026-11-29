@@ -29,6 +29,7 @@ import {
 } from "../../../../communication/predict/personalization";
 import type { SelectedResponse } from "../../../../contracts/storage";
 import { meaningIndex } from "../../../../communication/predict/semantic";
+import { contextMemoryFor } from "../../../../communication/memory/memoryStore";
 
 type Phase =
   | "ready"
@@ -80,7 +81,8 @@ function generatedSuggestions(result: AIResult): Suggestion[] {
 }
 
 export function useReplies(prefs: LocalPreferences | undefined) {
-  const { ai, conversation, selectedResponses } = useServices();
+  const services = useServices();
+  const { ai, conversation, selectedResponses } = services;
   const subscribe = useCallback(
     (notify: () => void) => conversation.subscribe(notify),
     [conversation],
@@ -173,6 +175,10 @@ export function useReplies(prefs: LocalPreferences | undefined) {
             phrases: latestSaved.current.map(({ text }) => text),
             selectedHistory: history.map(({ text }) => text),
             language: "en",
+            // The compressed summary of everything learned, rebuilt after every use.
+            memory: await contextMemoryFor(services)
+              .latest()
+              .catch(() => undefined),
           },
           signal,
         );
@@ -195,7 +201,7 @@ export function useReplies(prefs: LocalPreferences | undefined) {
       clearTimeout(deadline);
       controller.abort();
     };
-  }, [ai, conversation, selectedResponses, question, request, snapshot]);
+  }, [ai, conversation, selectedResponses, services, question, request, snapshot]);
 
   const current = generation?.request === request ? generation : undefined;
   const replyToLast = useCallback(() => {

@@ -139,6 +139,27 @@ describe("patient-confirmed personalization", () => {
       setMeaningIndex(new MeaningIndex(null));
     }
   });
+  it.each([
+    ["private", false, true],
+    ["smartHybrid", false, false],
+    ["smartHybrid", true, true],
+    ["cloudEnhanced", true, true],
+  ] as const)("sends the compressed context memory in %s with sharing %s: %s", async (mode, shareWithCloud, included) => {
+    const { ai, preferences } = setup(mode, { cloudText: true });
+    await preferences.update({ communicationProfile: { ...profile, shareWithCloud } });
+    const memory = {
+      builtAt: 1,
+      favourites: [{ text: "Tea, no sugar.", count: 4 }],
+      preferences: ["I prefer tea without sugar."],
+      routines: ["I listen to quiet music in the evening."],
+      topics: ["tea", "music"],
+      source: { chosenReplies: 3, notes: 2 },
+    };
+    await ai.generateReplies({ ...ctx, memory });
+    const prompt = allRequests(sdk.models)[0] as string;
+    expect(prompt.includes('"Tea, no sugar." (4 times)')).toBe(included);
+    expect(prompt.includes("Topics that come up: tea, music")).toBe(included);
+  });
   it("rechecks profile-sharing revocation immediately before dispatch", async () => {
     let release!: (app: FirebaseApp) => void;
     const ready = vi.fn(() => new Promise<FirebaseApp>((resolve) => { release = resolve; }));

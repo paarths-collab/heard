@@ -143,3 +143,10 @@ body:has(.screen[data-frame="true"]) main { padding: 8px; }
   .screen[data-frame="true"] .panel .description:empty + .grid { grid-template-columns:repeat(4,minmax(120px,1fr));grid-template-rows:minmax(120px,1fr); }
 }
 .screen[data-frame="true"] .description img { max-height: min(26dvh,180px); width: auto; max-width:100%; }
+
+.memoryList {
+  margin: 0 0 var(--space-2);
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.35rem;
+}

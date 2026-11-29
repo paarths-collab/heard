@@ -10,6 +10,11 @@ const stopwords = new Set(
   ),
 );
 
+/** Content words of a text: lower case, without common filler words. */
+export function contentWords(text: string): string[] {
+  return words(text).filter((word) => !stopwords.has(word));
+}
+
 function keywords(item: TextItem): Set<string> {
   const text =
     typeof item === "string"

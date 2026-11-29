@@ -45,6 +45,32 @@ export interface ReplyContext {
   selectedHistory: string[];
   /** Reply language. Only English is supported. */
   language: "en";
+  /**
+   * Compressed context memory, rebuilt on this device after every use. The AI
+   * gateway decides per route whether it may be included.
+   */
+  memory?: ContextMemory;
+}
+
+/**
+ * A short summary of everything Heard has learned about the person, built by
+ * rules (never by a model) from replies they chose and notes they confirmed.
+ * The same summary goes to the device and the cloud model, so switching
+ * routes does not lose context.
+ */
+export interface ContextMemory {
+  /** When it was rebuilt, milliseconds since the Unix epoch. */
+  builtAt: number;
+  /** Replies chosen more than once, most used and most recent first. */
+  favourites: { text: string; count: number }[];
+  /** Confirmed preferences, in the person's words. */
+  preferences: string[];
+  /** Confirmed routines, in the person's words. */
+  routines: string[];
+  /** Words that come up most in questions the person answered. */
+  topics: string[];
+  /** Size of the full memory it was compressed from. */
+  source: { chosenReplies: number; notes: number };
 }
 
 /** Input to abbreviation expansion (spec §5). */

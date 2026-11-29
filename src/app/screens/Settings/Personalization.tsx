@@ -311,9 +311,11 @@ export function Personalization() {
         ]}
       >
         <p>
-          Google’s AI may receive your chosen reply style and up to three
-          relevant confirmed notes, alongside the usual question context. Notes
-          stay off Firestore.
+          Google’s AI may receive your chosen reply style, up to three relevant
+          confirmed notes and your context memory (a short summary of your
+          confirmed notes, replies you often choose and common topics),
+          alongside the usual question context. None of it is stored in
+          Firestore.
         </p>
         <p>
           Requires cloud-text permission. You can turn this off at any time.

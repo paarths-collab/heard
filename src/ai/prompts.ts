@@ -1,3 +1,5 @@
+import { memoryPromptLines } from "../communication/memory/contextMemory";
+import type { ContextMemory } from "../contracts/ai";
 // Prompts for Firebase AI Logic. Started from the T02 drafts in
 // docs/spikes/prompts.md; the reply word limit follows the T10 ticket (12).
 // System text is prepended to the user prompt in one string because the
@@ -62,6 +64,8 @@ export interface PromptContext {
   profile?: Pick<CommunicationProfile, "style"> & { notes: readonly Pick<CommunicationProfile["notes"][number], "kind" | "text">[] };
   /** Coarse local time of day, so routines such as "in the evening" can match. */
   timeOfDay?: TimeOfDay;
+  /** Compressed context memory, when this route may receive it. */
+  memory?: ContextMemory;
 }
 
 export type TimeOfDay = "morning" | "afternoon" | "evening" | "night";
@@ -93,6 +97,8 @@ export function replyPrompt(question: string, ctx: PromptContext): string {
     REPLY_SYSTEM,
     "",
     ...contextLines(ctx),
+    // Notes retrieved in full below are not repeated in the summary.
+    ...memoryPromptLines(ctx.memory, ctx.profile?.notes.map((note) => note.text)),
     ...profileLines(ctx.profile),
     `Question to the user: "${question}"`,
     "Suggested replies:",

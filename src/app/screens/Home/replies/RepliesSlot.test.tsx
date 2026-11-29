@@ -96,6 +96,12 @@ it("shows local choices immediately, keeps their badges on duplicates and speaks
     phrases: ["I need help."],
     selectedHistory: ["Please stay."],
     language: "en",
+    // The compressed memory always travels with the request; the gateway gates it per route.
+    memory: expect.objectContaining({
+      favourites: [],
+      topics: ["help"],
+      source: { chosenReplies: 1, notes: 0 },
+    }),
   });
   await act(() => vi.advanceTimersByTimeAsync(128));
   const device = replyButton("No thanks. Device AI");

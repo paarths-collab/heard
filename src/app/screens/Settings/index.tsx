@@ -9,6 +9,7 @@ import { Personalization } from "./Personalization";
 import { Caregivers } from "./Caregivers";
 import { AccessTools } from "./AccessTools";
 import { ArduinoSwitch } from "./ArduinoSwitch";
+import { Memory } from "./Memory";
 import {
   Gesture,
   History,
@@ -38,7 +39,7 @@ const groups: Record<string, readonly string[]> = {
     "Neutral dwell time",
     "Four-target keyboard",
   ],
-  "Privacy and AI": ["Privacy", "On-device AI", "History", "Personalization"],
+  "Privacy and AI": ["Privacy", "On-device AI", "History", "Personalization", "What Heard remembers"],
   Caregivers: ["Add caregiver", "Active caregivers"],
 };
 const timings: Record<string, RangeSetting> = {
@@ -96,6 +97,8 @@ export default function Settings() {
         return <History />;
       case "Personalization":
         return <Personalization />;
+      case "What Heard remembers":
+        return <Memory />;
       case "Add caregiver":
       case "Active caregivers":
         return <Caregivers invite={name === "Add caregiver"} />;

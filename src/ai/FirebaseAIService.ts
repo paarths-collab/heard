@@ -54,6 +54,12 @@ import {
 /** Default cloud model (A6). */
 export const DEFAULT_CLOUD_MODEL = "gemini-4-hydrogen";
 
+/** The same permission as personal notes: always on the device; in a cloud-capable request only with personalization sharing. */
+function memoryForPrompt(memory: ReplyContext["memory"], prefs: LocalPreferences, mode: InferenceMode) {
+  if (mode !== InferenceMode.ONLY_ON_DEVICE && prefs.communicationProfile?.shareWithCloud !== true) return;
+  return memory;
+}
+
 function profileForPrompt(
   question: string,
   prefs: LocalPreferences,
@@ -267,6 +273,7 @@ export class FirebaseAIService implements AIService {
           personal,
           profile: profileForPrompt(ctx.question, prefs, mode, byMeaning),
           timeOfDay: timeOfDay(new Date()),
+          memory: memoryForPrompt(ctx.memory, prefs, mode),
         }),
       (raw) => rank(validateSuggestions(raw, { maxWords: MAX_REPLY_WORDS }).filter((reply) => replyAvailable(ctx.question, reply)), personal),
       signal,

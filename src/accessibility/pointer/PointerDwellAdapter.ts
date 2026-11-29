@@ -31,6 +31,13 @@ export class PointerDwellAdapter extends BrowserInputAdapter {
       });
     }
 
+    // Text fields take a normal click and typing. Treating them as selections
+    // would start the post-selection lockout and swallow the next real click.
+    const isField = (target: SelectableTarget | undefined) =>
+      !!(target as Partial<ElementTarget> | undefined)
+        ?.getElement?.()
+        ?.matches("input, textarea, select, [contenteditable='true']");
+
     const reset = () => {
       hovered = undefined;
       controller.focus(null);
@@ -45,7 +52,7 @@ export class PointerDwellAdapter extends BrowserInputAdapter {
       const target = hit(event);
       if (target === hovered) return;
       hovered = target;
-      if (target && !target.disabled)
+      if (target && !target.disabled && !isField(target))
         controller.beginDwell(this.durationMs, this.method, target.id);
       else controller.focus(target?.id ?? null);
     };
@@ -66,6 +73,10 @@ export class PointerDwellAdapter extends BrowserInputAdapter {
       const target = hit(event, true);
       if (!target) return;
       hovered = target;
+      if (isField(target)) {
+        controller.focus(target.id);
+        return;
+      }
       controller.focus(target.id);
       controller.confirm(this.method);
     };

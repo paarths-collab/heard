@@ -9,7 +9,30 @@ import type {
 } from "../../contracts";
 import { GazeDwell, gazePanel } from "./dwell";
 import type { Point } from "./geometry";
-import { openTracker, type Tracker } from "./tracker";
+import { openTracker } from "./tracker";
+import { openIrisTracker, type GazeTracker } from "./irisTracker";
+
+/**
+ * Iris tracking on MediaPipe first: it is steadier than WebGazer for four large
+ * targets. WebGazer remains the fallback where the iris engine cannot start.
+ * A refused camera is not retried with the other engine.
+ */
+async function openGazeTracker(
+  save: boolean,
+  predict: (point: Point | null) => void,
+  signal: AbortSignal,
+): Promise<GazeTracker> {
+  // Test environments and very old browsers have no camera API; use the fallback there.
+  if (typeof navigator.mediaDevices?.getUserMedia === "function") {
+    try {
+      return await openIrisTracker(predict, signal);
+    } catch (error) {
+      if (signal.aborted || (error instanceof DOMException && error.name === "NotAllowedError"))
+        throw error;
+    }
+  }
+  return openTracker(save, predict, signal);
+}
 
 const Calibration = lazy(() => import("./GazeCalibration"));
 
@@ -27,7 +50,7 @@ export class GazeAdapter implements InputAdapter {
   private controller?: SelectionController;
   private dwell?: GazeDwell;
   private observer?: MutationObserver;
-  private tracker?: Tracker;
+  private tracker?: GazeTracker;
   private camera?: AbortController;
   private validated = false;
   private paused = false;
@@ -131,7 +154,7 @@ export class GazeAdapter implements InputAdapter {
     const opening = async () => {
       await Promise.all([this.pendingCamera, this.pendingHead()]);
       camera.signal.throwIfAborted();
-      const tracker = await openTracker(
+      const tracker = await openGazeTracker(
         prefs.gazeSaveAcrossSessions,
         (point) => {
           if (camera.signal.aborted || document.hidden || this.paused) return;

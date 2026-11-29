@@ -7,6 +7,7 @@ import styles from "./settings.module.css";
 import { PhrasePictures } from "./PhrasePictures";
 import { Personalization } from "./Personalization";
 import { Caregivers } from "./Caregivers";
+import { AccessTools } from "./AccessTools";
 import {
   Gesture,
   History,
@@ -26,6 +27,7 @@ const groups: Record<string, readonly string[]> = {
   ],
   Access: [
     "Input method",
+    "Free access tools",
     "Dwell time",
     "Scan interval",
     "Head select gesture",
@@ -73,6 +75,8 @@ export default function Settings() {
     if (topic) return <Topic topic={topic} next={() => navigate("/setup")} />;
     if (setting) return <Timing setting={setting} />;
     switch (name) {
+      case "Free access tools":
+        return <AccessTools />;
       case "Head select gesture":
         return <Gesture />;
       case "Four-target keyboard":

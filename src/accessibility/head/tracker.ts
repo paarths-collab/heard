@@ -87,7 +87,7 @@ export async function startHeadTracker(
     const scores: BlendshapeScores = {};
     for (const category of result.faceBlendshapes?.[0]?.categories ?? [])
       scores[category.categoryName] = category.score;
-    onFrame({ t: now, yaw, scores });
+    onFrame({ t: now, yaw, scores, points: result.faceLandmarks?.[0] });
   };
   frameRequest = requestAnimationFrame(loop);
   return { stop };

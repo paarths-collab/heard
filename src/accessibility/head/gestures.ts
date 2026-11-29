@@ -10,6 +10,8 @@ export interface HeadFrame {
   /** Head yaw in degrees, or `null` when tracking is lost. */
   yaw: number | null;
   scores?: BlendshapeScores;
+  /** Normalised face landmarks, including irises; used by webcam eye tracking. */
+  points?: readonly { x: number; y: number }[];
 }
 
 /**

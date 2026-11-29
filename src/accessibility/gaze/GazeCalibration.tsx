@@ -229,7 +229,8 @@ export default function GazeCalibration({
             <p>
               A helper can start the camera. Keep your head comfortable and look
               at the centre of each circle. Nine points train the tracker, then
-              four new points measure accuracy.
+              four new points measure accuracy. Eye tracking runs on this
+              device; camera images are never saved or sent.
             </p>
           )}
           {phase === "intro" && (

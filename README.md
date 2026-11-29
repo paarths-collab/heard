@@ -2,7 +2,7 @@
 
 *Your words, your choice, your voice.*
 
-Heard helps people who have difficulty speaking or selecting letters. The communicator can speak a pinned phrase, spell a message, or choose from up to four replies to a spoken question. A pointer or external eye tracker, a single switch, calibrated head movement, and experimental webcam gaze all use the same selection controller. A generated reply stays silent until the communicator selects it. Paired caregivers can manage approved phrases from a phone or laptop.
+Heard helps people who have difficulty speaking or selecting letters. The communicator can speak a pinned phrase, spell a message, or choose from up to four replies to a spoken question. A pointer or external eye tracker, a single switch, calibrated head movement, and experimental webcam eye tracking (on-device MediaPipe iris tracking) all use the same selection controller. Free system tools that move the pointer, such as Mac Head Pointer, Chromebook Face control, Camera Mouse or iOS Eye Tracking, work through pointer dwell; Settings, Access, Free access tools lists them for each device. A generated reply stays silent until the communicator selects it. Paired caregivers can manage approved phrases from a phone or laptop.
 
 ## Why it matters
 

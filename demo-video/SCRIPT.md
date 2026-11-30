@@ -46,11 +46,11 @@ Heard has a special memory system. Family can add the person's frequent words an
 
 *Screen: What Heard remembers, showing the reply just chosen.*
 
-Heard also learns from the replies the person actually chooses, and matches memory by meaning, right on the device.
+Heard also learns from the replies the person actually chooses, and keeps that memory on the device.
 
 *Screen: History → Delete history.*
 
-They can review or delete everything. Cloud AI sees their memory only with separate permission.
+They can review or delete everything, and cloud AI sees it only with permission.
 
 ---
 
@@ -58,15 +58,11 @@ They can review or delete everything. Cloud AI sees their memory only with separ
 
 *Screen: Input method settings, then Gaze Lab.*
 
-Every screen works with pointer dwell, switch scanning, head control or webcam eye gaze.
+Every screen works with pointer dwell, switch scanning, head control or webcam eye gaze. Webcam tracking runs locally in the browser; reply generation runs through Firebase AI Logic.
 
 *Screen: Hardware Lab, labelled "Browser emulator of the real Arduino firmware". Press NEXT, NEXT, SELECT, and it speaks.*
 
-Our Arduino switch box has three big buttons: Select, Next, and a one-second Help hold. Anyone can try the real firmware here, in a browser emulator.
-
-*Screen: the Voice button in the menu bar.*
-
-Helpers can just say "open settings" to move around.
+Our Arduino switch box has three big buttons: Select, Next, and a one-second Help hold. Here its real firmware runs in a browser emulator.
 
 *Screen: the "I need help." tile is selected.*
 
@@ -78,7 +74,7 @@ One tile asks for help. A paired caregiver sees the alert, acknowledges it, and 
 
 *Screen: Settings → Privacy, mode "Private". Demo question → replies with the "Device AI" badge.*
 
-Heard is hybrid. In Private mode, Gemini Nano answers right on this laptop — even with no internet.
+Heard's reply generation runs through Firebase AI Logic's hybrid inference. In Private mode, Gemini Nano answers right on this laptop — even with no internet.
 
 *Screen: Change privacy mode → Cloud Enhanced → the same question → replies with the "Cloud AI" badge.*
 
@@ -100,7 +96,10 @@ Heard is open source. Your words, your choice, your voice.
 
 ### Notes
 
+- Say "Gemini Nano" with no version number: the recording Chrome has Gemini Nano v3 (nano_v3_gpu, 2025.8.8.1141). Gemma 4 components are listed but not installed.
+- Reply generation runs through Firebase AI Logic. Webcam head and eye tracking uses local MediaPipe/WebGazer separately. Memory retrieval currently uses local keyword matching; the Transformers.js embedding model is not loaded.
+
 - Shown working on screen: on-device AI replies, keyboard expansion, memory, privacy modes and the Hardware Lab.
 - The hosted demo uses production App Check. Enable cloud-text consent before recording the Cloud AI reply in Part 4; local debug builds need their own App Check setup.
 - Described as capabilities, not shown live: microphone, helper voice commands, head and gaze tracking, the physical Arduino, caregiver phrase sharing and alerts, and use on phones.
-- Cut to fit 3:00: the speech controls line, the app-install line, the AI Dashboard line, and "Family can talk naturally once a conversation starts".
+- Cut to fit 3:00: the speech controls line, the app-install line, the AI Dashboard line, "Family can talk naturally once a conversation starts", and the helper voice command line.

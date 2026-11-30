@@ -4,6 +4,25 @@ A small Arduino box with big buttons. It lets someone use Heard with one, two or
 
 The firmware is in `heard-switch/heard-switch.ino`. The compiled file is `public/firmware/heard-switch.hex`. Licence: GPL-3.0-or-later.
 
+## Start with the browser demo
+
+Open **[Hardware Lab](https://communication-assistant-c59b8.web.app/hardware-lab)**. It runs the shipped Uno firmware using an AVR emulator. Try NEXT, SELECT and a one-second HELP hold; watch the firmware messages. Judges need no board, cable or driver.
+
+```mermaid
+flowchart LR
+    B[SELECT / NEXT / HELP buttons] --> U[Uno firmware]
+    U --> S[USB serial events]
+    S --> H[Heard selection and help controls]
+```
+
+In Hardware Lab, virtual buttons and emulated serial replace the physical board and USB connection. Physical assembly and upload remain unverified.
+
+## What the switch box looks like
+
+![Illustrated switch box: green SELECT, blue NEXT and red HELP connected to an Uno](../demo-video/heard-switch-box-illustration.png)
+
+*AI-generated presentation illustration, not a photograph of an assembled prototype. Small board markings are illustrative. Use the pin table and exact diagram below for assembly.*
+
 ## Parts
 
 | Part | Approx. price |
@@ -18,7 +37,9 @@ You only need the green button to start. Blue and red are optional.
 
 ## Wiring
 
-Each button has two legs. Connect one leg to the pin and the other leg to GND. No resistors are needed: the firmware turns on the Uno's internal pull-up resistors.
+![Wiring diagram: Arduino Uno with a green SELECT button on pin 2, a blue NEXT button on pin 3 and a red HELP button on pin 4; each button's other leg joins a shared wire to GND](../public/firmware/wiring.svg)
+
+Use each momentary switch’s two contact terminals (COM and normally open, if labelled). Connect one to the digital pin and the other to GND; do not use optional lamp terminals. No resistors are needed: the firmware turns on the Uno's internal pull-up resistors.
 
 | Button | Colour | Uno pin | Other leg |
 | --- | --- | --- | --- |

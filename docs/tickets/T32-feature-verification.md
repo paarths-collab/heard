@@ -33,3 +33,7 @@ The user-authorized hosting follow-up covers `.firebaserc`, `firebase.json`, loc
 - Verify the Uno firmware, pin wiring, debounce, help hold and serial handshake. Check for a connected physical board and report its actual readiness.
 - Run typecheck, lint, tests, build and emulator authorization tests.
 - Identify physical-device and production checks that remain unverified.
+
+## Judge documentation follow-up
+
+User-authorized scope: concise `README.md`; `docs/architecture.md`; `docs/setup/` judge, development and hosting guides; `firmware/README.md`; `demo-video/README.md` and generated presentation images. Preserve technical setup instructions in linked guides, include workflows and wiring, and distinguish verified behavior from manual checks. Record results in `docs/reports/T32.md`. Existing unrelated application edits are outside this documentation follow-up.

@@ -1,5 +1,9 @@
 # Hosting the judge demo
 
+[Back to Heard](../../README.md) · [Local setup](development.md) · [Judge walkthrough](judges.md)
+
+Current demo: https://communication-assistant-c59b8.web.app/
+
 Heard exports a static site to `out/`. Deploy it to the Firebase project configured in `.firebaserc`; no Cloud Functions or paid hosting plan is required for the existing setup.
 
 ## Before deployment

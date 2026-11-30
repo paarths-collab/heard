@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 720" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <title id="t">Heard switch box wiring</title>
+  <desc id="d">Arduino Uno with three arcade buttons. Red HELP button to pin 4, blue NEXT button to pin 3, green SELECT button to pin 2. The other leg of every button joins a shared ground wire to the GND pin next to pin 13. No resistors; the firmware enables internal pull-ups. The built-in LED on pin 13 blinks for each event. USB connects the board to the computer at 9600 baud.</desc>
+
+  <rect width="1060" height="720" fill="#f8f7f2"/>
+
+  <!-- Ground rail: every button's second leg to the GND pin beside 13 -->
+  <g fill="none" stroke="#1d1d1d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M230 318 V36 H900"/>
+    <path d="M620 36 V62 M760 36 V62 M900 36 V62"/>
+  </g>
+  <g fill="#1d1d1d">
+    <circle cx="620" cy="36" r="6"/><circle cx="760" cy="36" r="6"/>
+  </g>
+  <text x="246" y="28" font-size="15" font-weight="600" fill="#1d1d1d">GND (shared by all buttons)</text>
+
+  <!-- Signal wires, colour-matched to the buttons -->
+  <g fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M450 318 V240 H620 V178" stroke="#c62828"/>
+    <path d="M470 318 V260 H760 V178" stroke="#1565c0"/>
+    <path d="M490 318 V280 H900 V178" stroke="#2e7d32"/>
+  </g>
+
+  <!-- Arcade buttons (top view) -->
+  <g>
+    <g transform="translate(620 120)">
+      <circle r="50" fill="#2b2b2b"/><circle r="40" fill="#e53935"/><circle r="30" fill="#ef5350"/>
+      <rect x="-7" y="-64" width="14" height="10" rx="2" fill="#b0a68f"/>
+      <rect x="-7" y="54" width="14" height="10" rx="2" fill="#b0a68f"/>
+    </g>
+    <g transform="translate(760 120)">
+      <circle r="50" fill="#2b2b2b"/><circle r="40" fill="#1e88e5"/><circle r="30" fill="#42a5f5"/>
+      <rect x="-7" y="-64" width="14" height="10" rx="2" fill="#b0a68f"/>
+      <rect x="-7" y="54" width="14" height="10" rx="2" fill="#b0a68f"/>
+    </g>
+    <g transform="translate(900 120)">
+      <circle r="50" fill="#2b2b2b"/><circle r="40" fill="#43a047"/><circle r="30" fill="#66bb6a"/>
+      <rect x="-7" y="-64" width="14" height="10" rx="2" fill="#b0a68f"/>
+      <rect x="-7" y="54" width="14" height="10" rx="2" fill="#b0a68f"/>
+    </g>
+  </g>
+  <g font-size="16" font-weight="700" fill="#23342d">
+    <text x="634" y="198">HELP</text>
+    <text x="774" y="198">NEXT</text>
+    <text x="914" y="198">SELECT</text>
+  </g>
+  <g font-size="13" fill="#4c6257">
+    <text x="634" y="215">pin 4 · hold 1 s</text>
+    <text x="774" y="215">pin 3</text>
+    <text x="914" y="215">pin 2</text>
+  </g>
+
+  <!-- Arduino Uno, top view, USB on the left -->
+  <rect x="80" y="300" width="520" height="290" rx="14" fill="#00707a"/>
+  <rect x="80" y="300" width="520" height="290" rx="14" fill="none" stroke="#004f56" stroke-width="3"/>
+  <circle cx="105" cy="325" r="7" fill="#f8f7f2"/><circle cx="575" cy="325" r="7" fill="#f8f7f2"/>
+  <circle cx="575" cy="565" r="7" fill="#f8f7f2"/><circle cx="105" cy="565" r="7" fill="#f8f7f2"/>
+
+  <!-- USB-B and power jacks -->
+  <rect x="44" y="350" width="92" height="70" rx="4" fill="#c9ccd1" stroke="#7d828a" stroke-width="2"/>
+  <rect x="58" y="364" width="64" height="42" rx="3" fill="#9ea3aa"/>
+  <rect x="50" y="470" width="80" height="58" rx="6" fill="#222"/>
+  <text x="90" y="391" font-size="14" font-weight="700" fill="#2b2f33" text-anchor="middle">USB</text>
+
+  <!-- Chip -->
+  <rect x="300" y="470" width="230" height="60" rx="4" fill="#1f1f1f"/>
+  <text x="415" y="505" font-size="14" fill="#d9d9d9" text-anchor="middle">ATmega328P</text>
+  <text x="430" y="430" font-size="26" font-weight="700" fill="#e6f6f5" text-anchor="middle" opacity="0.9">UNO</text>
+
+  <!-- Top digital header -->
+  <rect x="158" y="306" width="128" height="24" rx="2" fill="#1a1a1a"/>
+  <rect x="378" y="306" width="164" height="24" rx="2" fill="#1a1a1a"/>
+  <g fill="#555">
+    <rect x="164" y="312" width="12" height="12"/><rect x="184" y="312" width="12" height="12"/>
+    <rect x="204" y="312" width="12" height="12"/><rect x="224" y="312" width="12" height="12"/>
+    <rect x="244" y="312" width="12" height="12"/><rect x="264" y="312" width="12" height="12"/>
+    <rect x="384" y="312" width="12" height="12"/><rect x="404" y="312" width="12" height="12"/>
+    <rect x="424" y="312" width="12" height="12"/><rect x="444" y="312" width="12" height="12"/>
+    <rect x="464" y="312" width="12" height="12"/><rect x="484" y="312" width="12" height="12"/>
+    <rect x="504" y="312" width="12" height="12"/><rect x="524" y="312" width="12" height="12"/>
+  </g>
+  <!-- Used pins highlighted -->
+  <rect x="224" y="312" width="12" height="12" fill="#1d1d1d" stroke="#fff" stroke-width="2"/>
+  <rect x="444" y="312" width="12" height="12" fill="#c62828" stroke="#fff" stroke-width="2"/>
+  <rect x="464" y="312" width="12" height="12" fill="#1565c0" stroke="#fff" stroke-width="2"/>
+  <rect x="484" y="312" width="12" height="12" fill="#2e7d32" stroke="#fff" stroke-width="2"/>
+  <g font-size="11" fill="#e6f6f5" text-anchor="middle">
+
+    <text x="228" y="346" font-size="9.5" font-weight="700" fill="#fff">GND</text><text x="250" y="346">13</text><text x="270" y="346">12</text>
+    <text x="390" y="346">7</text><text x="410" y="346">6</text><text x="430" y="346">5</text>
+    <text x="450" y="346" font-weight="700" fill="#fff">4</text><text x="470" y="346" font-weight="700" fill="#fff">3</text><text x="490" y="346" font-weight="700" fill="#fff">2</text>
+    <text x="510" y="346">1</text><text x="530" y="346">0</text>
+  </g>
+  <text x="330" y="322" font-size="11" fill="#9fd2cf" text-anchor="middle">11 – 8</text>
+
+  <!-- Built-in LED on pin 13 -->
+  <rect x="244" y="368" width="14" height="9" rx="2" fill="#ffb300"/>
+  <text x="265" y="377" font-size="12" font-weight="700" fill="#ffe082">L</text>
+  <text x="164" y="398" font-size="12" fill="#e6f6f5">built-in LED, pin 13</text>
+
+  <!-- Callouts -->
+  <g font-size="14" fill="#23342d">
+    <text x="20" y="636" font-weight="700" font-size="16">How it is wired</text>
+    <text x="20" y="662">Each button has two legs: one leg to its pin (2, 3 or 4), the other leg to GND. No resistors are needed;</text>
+    <text x="20" y="682">the firmware turns on the Uno's internal pull-ups. USB carries power and 9600-baud serial to Heard in Chrome or Edge.</text>
+  </g>
+  <g transform="translate(640 330)" font-size="14" fill="#23342d">
+    <rect x="0" y="0" width="390" height="176" rx="12" fill="#fffefa" stroke="#c3cfc7" stroke-width="2"/>
+    <g font-weight="700" font-size="15">
+      <text x="42" y="30">Button</text><text x="140" y="30">Colour</text><text x="230" y="30">Uno pin</text><text x="310" y="30">Other leg</text>
+    </g>
+    <line x1="18" y1="42" x2="372" y2="42" stroke="#c3cfc7" stroke-width="1.5"/>
+    <circle cx="26" cy="66" r="7" fill="#43a047"/>
+    <text x="42" y="71">SELECT</text><text x="140" y="71">green</text><text x="230" y="71">2</text><text x="310" y="71">GND</text>
+    <circle cx="26" cy="98" r="7" fill="#1e88e5"/>
+    <text x="42" y="103">NEXT</text><text x="140" y="103">blue</text><text x="230" y="103">3</text><text x="310" y="103">GND</text>
+    <circle cx="26" cy="130" r="7" fill="#e53935"/>
+    <text x="42" y="135">HELP</text><text x="140" y="135">red</text><text x="230" y="135">4</text><text x="310" y="135">GND</text>
+    <text x="18" y="163" font-size="12" fill="#4c6257">Only green is required. Blue and red are optional.</text>
+  </g>
+</svg>

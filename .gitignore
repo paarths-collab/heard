@@ -23,3 +23,17 @@ next-env.d.ts
 
 # Copied from onnxruntime-web at build time (scripts/copy-ort.mjs).
 public/ort/
+
+# Local deployment state, editor files and generated test artifacts.
+.vercel/
+.DS_Store
+*.log
+playwright-report/
+test-results/
+
+# Private credentials must never be published.
+*.pem
+*.key
+*service-account*.json
+*serviceAccount*.json
+firebase-adminsdk*.json

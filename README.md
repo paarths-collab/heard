@@ -112,7 +112,7 @@ npm run build
 npm run preview
 ```
 
-Preview serves the Next.js static export from `out/` at `http://127.0.0.1:5173`. `npm run dev` runs the Next.js development server at the same address. Offline installation is available in the production preview. To include Firestore rules and caregiver subscription tests, stop any running emulator suite and run the tests inside a fresh one (Java 21+).
+Preview serves the Next.js static export from `out/` at `http://127.0.0.1:5173`. `npm run dev` runs at `http://127.0.0.1:5175`, so an installed preview's service worker cannot serve cached production pages over the development server. Offline installation is available in the production preview. To include Firestore rules and caregiver subscription tests, stop any running emulator suite and run the tests inside a fresh one (Java 21+).
 
 ```sh
 npx firebase emulators:exec --only firestore,auth --project demo-communication-assistant "npm run test"

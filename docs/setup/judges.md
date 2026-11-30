@@ -1,12 +1,31 @@
-# Try Heard
+# Try Heard in five minutes
 
-1. Open the **Hosting URL from the submission** in desktop Chrome 139 or later. For a first visit, append `/setup` to that URL. The default Firebase Hosting address has the form `https://YOUR_PROJECT_ID.web.app/setup`. The project owner supplies the live address after deployment.
-2. Choose **Sign in with Google** and allow the popup. This creates your own communicator profile and seeds its phrases. For a quick trial, keep **Pointer dwell** and **Private**, skip the camera, microphone and model tests. The last step, **Get to know me**, is optional: select **Start Get to know me** to pick a reply style and a few preferences, or **Finish setup** to skip it.
-3. On Home, point at **Please adjust my pillow.** under **Essentials** and hold still until the progress ring completes (1.5 seconds by default), or click the tile. You should hear the phrase. This path needs neither a model nor microphone access. If you hear nothing, check your speakers and use **Settings → Devices and voice → Audio output → Speak sample**.
-4. To try predictions without Nano, select **Allow Cloud AI Predictions** on Home if offered. Read the text-sharing details and confirm **Allow cloud text predictions**. You can also open **Settings → Privacy and AI → Privacy → Change privacy mode → Smart Hybrid**, then toggle **Cloud text off** to **Cloud text on**. Leave **Cloud audio** off for this trial.
-5. Try a conversation without a microphone: open **Conversation → Replies → Enter a question**, type `Would you like some tea?` and select **Get replies**. **Yes.**, **No.**, **One moment, please.** and **Please say that again.** are available at once. AI replies follow, each with a **Device AI** or **Cloud AI** badge, and the line under **Replies** says where they came from. Nothing is spoken until you select a reply.
-6. On Home, open **Keyboard** and enter `iwgtb` using the letter groups. Pause for predictions or select **Predict**. Look for the **Cloud AI** badge when cloud inference succeeds. An expansion fills the draft. Select **Speak** when you are ready. If generation is unavailable, keep spelling or return to **Essentials**.
+Open the app URL from the submission in desktop Chrome. Start as a guest in **Private** mode. You can click the tiles or hover until the selection ring completes. The walkthrough works with the on-screen controls and leaves the microphone and camera off.
 
-7. Optional: select **I need help.** The board plays three beeps, speaks the phrase and asks **What do you need?** The status line shows that a help alert was sent. A paired caregiver with the **Caregiver** page open sees it and can answer **I'm on my way**. Return **Home** and select **I'm OK now** to cancel it.
+Before presenting, open **More → Demo & how it works** and run the sample once on the presentation laptop. Check the speakers by selecting a reply. The built-in Yes/No choices are available while the local model loads. If generation times out, use **Next reply page** to reach **Retry**. A reply labelled **Device AI** comes from a completed on-device request.
 
-To finish in Private mode, open **Settings → Privacy and AI → Privacy → Change privacy mode → Private**. This clears both cloud permissions.
+1. **Try a conversation.** Choose **Try a demo conversation** on Welcome. You can reopen Welcome at `/?panel=welcome` on the app's origin. Heard supplies the sample question **“Would you like some tea?”**. **Yes.** and **No.** are ready while AI works. If Nano is ready, look for a **Device AI** badge on a reply generated in this browser.
+2. **Choose what to say.** Select a reply and look at the message above the choices. The board stays silent until you select. With an available speech voice, you can hear the words you chose. If you need to check audio, open **Settings → Devices and voice → Audio output → Speak sample**.
+3. **Spell a message.** Open **Keyboard → Letters → H–N** and select **H**. If the screen splits that group again, choose **H–J** first. Repeat for **I**. The draft shows `hi`. Choose **Message controls → Editing → Speak** when ready.
+4. **Choose what Heard remembers.** Open **Settings → Privacy and AI → Personalization → Get to know me**. Use **More options** to reach later settings tiles. Pick a reply style and select the **I like tea without sugar.** note on the drinks step. Choose **Skip this** for the remaining topics, then **Finish**. In **Personalization → Preferences and routines**, open the note to review it or choose **Forget note**. Guest notes stay in the current visit. Signed-in notes stay on this device under that account.
+5. **Try the switch box.** Open **More → Hardware Lab**. Hold **NEXT** briefly to advance the highlight, then hold **SELECT** briefly to choose the highlighted phrase. The demo shows the selected message and **Firmware messages** shows each event. The lab runs the Arduino firmware in your browser with on-screen buttons.
+
+## What else you can try
+
+| What Heard includes | Where to try it |
+| --- | --- |
+| Saved phrases, pictures, shortcuts and keyboard predictions | Open **Phrases** to choose a saved message. Use **Keyboard** to spell, enter a saved code or choose a prediction. Open **Settings → Profile → Phrase pictures** to try symbols. |
+| Rest, wake, repeat and stop | From **Essentials → More**, use **More options** to find **Controls**, then choose **Rest** or **Speech controls**. |
+| Live listening and helper voice commands | Use **Conversation → Microphone controls → Microphone setup** to test the mic and download English speech if offered. When local transcription is ready, use **Start conversation** for a live question or **Voice** in the navigation for a local helper command. |
+| Head, eye and switch access | Choose an input at **Settings → Access → Input method**. The Space key can select in **Switch scanning**. **More → Gaze Lab** uses your camera to calibrate nine dots and measure four targets. |
+| Patient-controlled memory | Review or remove confirmed notes in **Personalization** and review chosen replies in **Settings → Privacy and AI → What Heard remembers**. |
+| Family pairing and help alerts | **Settings → Caregivers → Add caregiver** creates a link for a second account. On the **Caregiver** page, manage phrases and photos and respond to help while that page is open. The sender can clear an alert with **I'm OK now**. |
+| Guest, Google account and offline use | Try Home as a guest or open **Settings → Profile → Account**. Once the production app finishes caching after an online load, the board can open offline. Installed local voices support offline speech. |
+
+## AI and privacy
+
+**Settings → Privacy and AI → Privacy** offers **Private**, **Smart Hybrid** and **Cloud Enhanced**. Private processes AI requests on-device. Smart Hybrid can fall back to cloud AI with text consent. Cloud Enhanced uses cloud AI with that consent. Audio and personalization each have their own permission.
+
+To run the test set, prepare Nano in **Settings → Privacy and AI → On-device AI**, then choose **More → AI Dashboard → Run on device**. One local Chrome run completed all 35 fictional items. Automatic scoring before human review found 4 of 20 reply matches and 5 of 15 abbreviation matches, with a median of 3.34 seconds and a 95th percentile of 6.04 seconds. A cloud run requires working Firebase App Check and explicit cloud text consent. Production cloud results are pending.
+
+Local Chrome verified the guest walkthrough and Arduino emulator. Pairing, phrase sync and the help alert round trip were exercised against local Firebase emulators. Live speech and camera performance depend on the presentation setup. [Verification report](../reports/T32.md)

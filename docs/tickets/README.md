@@ -21,6 +21,8 @@ Cut order if the build freeze is at risk: T20, then T19, then the A14 fast path 
 
 ## Board
 
+Current feature verification follows [T32 — Requested feature verification and repairs](T32-feature-verification.md).
+
 Current user-directed follow-up: [T30 — App Check and a real laptop conversation](T30-live-conversation.md), following [T29 — Patient-controlled personal adaptation](T29-personal-adaptation.md). T28's physical-device and production-cloud acceptance checks remain outstanding; newer tickets do not mark them passed automatically.
 
 | ID | Ticket | Owner | Depends on | Phase |

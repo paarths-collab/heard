@@ -40,7 +40,7 @@ Try **More → Demo & how it works** for a sample tea conversation. No microphon
 
 ## Current demo status
 
-Vercel guest navigation, keyboard and Hardware Lab have been exercised. Cloud replies were verified on Firebase Hosting; the new Vercel hostname still needs a successful App Check retest. The [Firebase fallback](https://communication-assistant-c59b8.web.app/) remains available. Four cloud requests took **3.2–4.1 seconds**; this is an observed sample, not a guarantee. Mobile and desktop layouts were checked. Real-camera accuracy, audible output on the presentation device and the production two-account caregiver flow still need manual verification. Nano 4 specifically has not been independently confirmed on the demo device.
+Vercel cloud replies, guest navigation, keyboard and Hardware Lab have been exercised. A live Vercel cloud reply completed in **3.34 seconds**. The [Firebase fallback](https://communication-assistant-c59b8.web.app/) remains available. Four cloud requests took **3.2–4.1 seconds**; this is an observed sample, not a guarantee. Mobile and desktop layouts were checked. Real-camera accuracy, audible output on the presentation device and the production two-account caregiver flow still need manual verification. Nano 4 specifically has not been independently confirmed on the demo device.
 
 Reply generation uses Firebase AI Logic. Optional webcam tracking uses local MediaPipe/WebGazer; it is separate from reply generation. See the [judge guide](docs/setup/judges.md#verification-and-limits) for the remaining hackathon interpretation question.
 

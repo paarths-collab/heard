@@ -2,7 +2,7 @@
 
 **[Open Heard](https://heard-phi.vercel.app/)** in desktop Chrome. Start as a guest. The core walkthrough needs no account, microphone, camera or USB board.
 
-**Deployment check:** Vercel pages, keyboard and Hardware Lab work. Cloud replies on this new hostname are awaiting a successful App Check retest after domain authorization. For a cloud demo meanwhile, use the [Firebase fallback](https://communication-assistant-c59b8.web.app/).
+**Deployment checked:** Vercel returned a real Cloud AI reply in 3.34 seconds, and selecting it updated the speaking display. Keyboard entry and Hardware Lab NEXT/SELECT also passed. [Backup demo on Firebase](https://communication-assistant-c59b8.web.app/).
 
 [Overview](../../README.md) · [Architecture](../architecture.md) · [Hardware](../../firmware/README.md)
 

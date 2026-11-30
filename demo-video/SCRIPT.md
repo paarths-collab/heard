@@ -1,5 +1,7 @@
 # Heard — demo video script (target 2:56)
 
+Live demo: https://heard-phi.vercel.app/
+
 Every screen shown is the real app. The Hardware Lab is labelled as a browser emulator.
 
 ---
@@ -31,10 +33,6 @@ The person chooses — and only then does Heard speak. Never on its own.
 *Screen: Phrase Library → Essentials, with picture tiles.*
 
 Important, everyday messages are one tile away, with pictures and shortcut codes.
-
-*Screen: Keyboard. Pick C, Y, C, M, then Predictions shows "Can you call Mum?"*
-
-When nothing fits, just first letters, C Y C M, become a full sentence: "Can you call Mum?"
 
 ---
 
@@ -80,6 +78,10 @@ Heard's reply generation runs through Firebase AI Logic's hybrid inference. In P
 
 Switch to Cloud Enhanced, and the same question goes to Gemini in the cloud through Firebase AI Logic. Smart Hybrid does both: the device first, the cloud as backup. The cloud is used only with permission, and App Check protects it.
 
+*Screen: Keyboard. Pick C, Y, C, M, then Predictions shows Cloud AI sentences.*
+
+Typing is slow, so even just first letters, C, Y, C, M, become full sentences to choose from.
+
 *Screen: Home board with essential phrase tiles.*
 
 On phones, where there's no on-device model, Heard works in the browser with cloud AI. And essential phrases and the keyboard work offline, with no AI at all.
@@ -96,6 +98,8 @@ Heard is open source. Your words, your choice, your voice.
 
 ### Notes
 
+- Narrator voice: ElevenLabs "Daniel", sped up 17% to fit 3:00. Heard's own spoken replies use the Mac's Samantha voice.
+- The keyboard expansion is shown with Cloud AI: on-device Nano gave a poor expansion for "cycm" in testing, so the line names no exact sentence.
 - Say "Gemini Nano" with no version number: the recording Chrome has Gemini Nano v3 (nano_v3_gpu, 2025.8.8.1141). Gemma 4 components are listed but not installed.
 - Reply generation runs through Firebase AI Logic. Webcam head and eye tracking uses local MediaPipe/WebGazer separately. Memory retrieval currently uses local keyword matching; the Transformers.js embedding model is not loaded.
 

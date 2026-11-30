@@ -1,5 +1,7 @@
 # Demo video assets
 
+Live demo: https://heard-phi.vercel.app/
+
 [Back to Heard](../README.md) · [Judge walkthrough](../docs/setup/judges.md) · [Narration script](SCRIPT.md)
 
 ## Chosen hardware illustration

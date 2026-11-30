@@ -37,3 +37,5 @@ The user-authorized hosting follow-up covers `.firebaserc`, `firebase.json`, loc
 ## Judge documentation follow-up
 
 User-authorized scope: concise `README.md`; `docs/architecture.md`; `docs/setup/` judge, development and hosting guides; `firmware/README.md`; `demo-video/README.md` and generated presentation images. Preserve technical setup instructions in linked guides, include workflows and wiring, and distinguish verified behavior from manual checks. Record results in `docs/reports/T32.md`. Existing unrelated application edits are outside this documentation follow-up.
+
+The Vercel follow-up includes `scripts/prepare-vercel.mjs`, ignored `.vercel/` output, deployment to the user-selected personal team, Firebase authorized-hostname configuration and judge-guide links. Keep Firebase Hosting available.

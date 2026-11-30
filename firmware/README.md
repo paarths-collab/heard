@@ -6,7 +6,7 @@ The firmware is in `heard-switch/heard-switch.ino`. The compiled file is `public
 
 ## Start with the browser demo
 
-Open **[Hardware Lab](https://communication-assistant-c59b8.web.app/hardware-lab)**. It runs the shipped Uno firmware using an AVR emulator. Try NEXT, SELECT and a one-second HELP hold; watch the firmware messages. Judges need no board, cable or driver.
+Open **[Hardware Lab](https://heard-phi.vercel.app/hardware-lab)**. It runs the shipped Uno firmware using an AVR emulator. Try NEXT, SELECT and a one-second HELP hold; watch the firmware messages. Judges need no board, cable or driver.
 
 ```mermaid
 flowchart LR

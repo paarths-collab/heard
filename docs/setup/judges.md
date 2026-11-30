@@ -1,8 +1,25 @@
 # Try Heard in five minutes
 
-**[Open Heard](https://communication-assistant-c59b8.web.app/)** in desktop Chrome. Start as a guest. The core walkthrough needs no account, microphone, camera or USB board.
+**[Open Heard](https://heard-phi.vercel.app/)** in desktop Chrome. Start as a guest. The core walkthrough needs no account, microphone, camera or USB board.
+
+**Deployment check:** Vercel pages, keyboard and Hardware Lab work. Cloud replies on this new hostname are awaiting a successful App Check retest after domain authorization. For a cloud demo meanwhile, use the [Firebase fallback](https://communication-assistant-c59b8.web.app/).
 
 [Overview](../../README.md) · [Architecture](../architecture.md) · [Hardware](../../firmware/README.md)
+
+## Demo flow
+
+```mermaid
+flowchart LR
+    A[Open demo as guest] --> B[Try the tea conversation]
+    B --> C[Choose a reply to speak]
+    C --> D[Spell with Keyboard]
+    D --> E[Confirm a memory note]
+    E --> F[Try Arduino Hardware Lab]
+```
+
+**[Start the sample conversation](https://heard-phi.vercel.app/?panel=welcome)** → **[Keyboard](https://heard-phi.vercel.app/keyboard)** → **[Settings and memory](https://heard-phi.vercel.app/settings)** → **[Hardware Lab](https://heard-phi.vercel.app/hardware-lab)**.
+
+Follow these steps on the same device. Open **More → AI Dashboard** afterward if you want to inspect AI evaluation separately.
 
 ## The core walkthrough
 

@@ -2,7 +2,7 @@
 
 [Back to Heard](../../README.md) · [Local setup](development.md) · [Judge walkthrough](judges.md)
 
-Current demo: https://communication-assistant-c59b8.web.app/
+Current demo: https://heard-phi.vercel.app/
 
 Heard exports a static site to `out/`. Deploy it to the Firebase project configured in `.firebaserc`; no Cloud Functions or paid hosting plan is required for the existing setup.
 
@@ -40,3 +40,36 @@ The existing Hosting configuration provides static assets, SPA navigation and se
 - Confirm the production build does not generate an App Check debug token or connect to emulators.
 
 A successful upload alone does not establish that cloud AI or caregiver functionality works. Record the actual checks and unresolved limitations in the ticket report.
+
+## Vercel frontend with the existing Firebase backend
+
+The requested Vercel scope is `paarthprojects1-4530s-projects`. Firebase continues to provide Auth, Firestore, App Check and AI Logic; moving the frontend does not migrate that data or require a new backend.
+
+Before advertising a Vercel URL to judges:
+
+1. Deploy the static export to the intended Vercel project using the existing production Firebase configuration, with debug App Check and emulators disabled.
+2. Add the final Vercel hostname to Firebase Authentication's authorized domains and the reCAPTCHA Enterprise site's allowed domains. Keep App Check enforcement enabled.
+3. Preserve clean-route navigation, service-worker revalidation and camera/microphone permissions headers.
+4. Verify a guest conversation, a consented Cloud AI reply, keyboard navigation and Hardware Lab on that exact hostname. Check sign-in separately.
+5. Update the judge guide only with the verified public URL. Keep Firebase Hosting available as a fallback.
+
+Firebase Hosting remains available as a fallback at https://communication-assistant-c59b8.web.app/. The Vercel production URL is https://heard-phi.vercel.app/.
+
+To publish a locally verified export with the CLI (using its existing authorized login):
+
+```sh
+npm run build
+node scripts/prepare-vercel.mjs
+npx vercel link --yes --scope paarthprojects1-4530s-projects --project heard
+npx vercel deploy --prebuilt --prod --scope paarthprojects1-4530s-projects
+```
+
+This is a manual static deployment, not automatic Git deployment. Public Firebase configuration is embedded during the local build; private environment files are not uploaded.
+
+### Vercel release verification
+
+Production deployment `dpl_2E3RUjocvegLEFKwT2vK8YGaJevu` reached READY. The public production alias responds without Vercel login. `/`, `/keyboard` and `/sw.js` returned HTTP 200 with revalidation headers. Browser checks passed for keyboard letter entry and Hardware Lab NEXT/SELECT events and selected-message display. Firebase Auth and reCAPTCHA allowed domains include `heard-phi.vercel.app`; App Check enforcement was preserved.
+
+The first two cloud attempts returned a reCAPTCHA/App Check error. The configured site key matches the deployed page, and the new hostname is present in the allowed-domain list. Domain changes can take time to propagate; a successful cloud retest is still required. Use the Firebase fallback for cloud demonstrations until this is verified. No production account sign-in, physical camera/microphone or caregiver round trip was tested on Vercel.
+
+The CLI's automatic Git connection was removed: future Git pushes do not replace the manually verified export. Rebuild and run the static deployment commands above for a new Vercel release.

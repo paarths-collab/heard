@@ -10,6 +10,17 @@ const { count, size, warnings } = await generateSW({
     "mediapipe/**/*.{js,wasm,task,data,binarypb}",
     "firmware/*.hex",
   ],
+  // Next uses percent-encoded brackets when it requests catch-all route chunks.
+  // Use the same URL in the precache so the startup chunk can load offline.
+  manifestTransforms: [
+    async (entries) => ({
+      manifest: entries.map((entry) => ({
+        ...entry,
+        url: entry.url.replaceAll("[", "%5B").replaceAll("]", "%5D"),
+      })),
+      warnings: [],
+    }),
+  ],
   maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
   swDest: "out/sw.js",
   navigateFallback: "/index.html",

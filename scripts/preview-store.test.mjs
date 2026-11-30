@@ -11,6 +11,7 @@ async function fixture(){
  const source=join(root,"out"); await mkdir(join(source,"_next/static"),{recursive:true});
  await writeFile(join(source,"index.html"),"old complete page");
  await writeFile(join(source,"_next/static/old.js"),"old client chunk");
+ await writeFile(join(source,".preview-ready"),"build-1");
  const store=new PreviewStore(source); owned.push(()=>store.close()); await store.refresh();
  return {source,store};
 }
@@ -19,6 +20,14 @@ it("keeps the working page and client assets when a build deletes its output",as
  expect(await store.refresh()).toBe(false);
  expect((await store.read("/")).body.toString()).toBe("old complete page");
  expect((await store.read("/_next/static/old.js")).body.toString()).toBe("old client chunk");
+});
+it("does not serve a partial first export", async () => {
+ const { source } = await fixture();
+ await rm(join(source, ".preview-ready"));
+ const store = new PreviewStore(source);
+ owned.push(() => store.close());
+ expect(await store.refresh()).toBe(false);
+ await expect(store.read("/")).rejects.toThrow("Preview file not found");
 });
 it("switches only after a completion marker and retains chunks needed by older tabs",async()=>{
  const {source,store}=await fixture();

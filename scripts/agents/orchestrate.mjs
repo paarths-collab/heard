@@ -39,6 +39,7 @@ import path from "node:path";
 import os from "node:os";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { prepareTicketWorktree, WorktreeNeedsReview } from "./worktree.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TICKETS = JSON.parse(fs.readFileSync(path.join(REPO, "scripts/agents/tickets.json"), "utf8"));
@@ -177,11 +178,12 @@ const isDone = (id) => DONE_STATES.has(state.tickets[id]?.state);
 
 // ---------- prompts ----------
 
-function implementPrompt(t) {
+function implementPrompt(t, continuing) {
   return `You are a coding agent implementing one ticket in this repository. An orchestrator runs you unattended; nobody can answer questions.
 
 Ticket: ${t.id} — ${t.title}
 Ticket file: docs/tickets/${t.file}
+${continuing ? "\nThis ticket already has a worktree or branch. Inspect the current changes, commits and report first. Preserve prior work and continue the remaining acceptance checks.\n" : ""}
 
 1. Read AGENTS.md, docs/SPEC.md (the amendments at the top override the original sections) and the ticket file.
 2. Implement everything the ticket asks, staying inside its Scope.
@@ -300,13 +302,6 @@ async function runChecks(dir, logFile) {
 
 // ---------- git flow ----------
 
-async function createWorktree(t, wt) {
-  fs.mkdirSync(WT_ROOT, { recursive: true });
-  if (fs.existsSync(wt)) await git(["worktree", "remove", "--force", wt], { strict: false });
-  await git(["worktree", "prune"]);
-  await git(["worktree", "add", "-B", branchOf(t), wt, BASE]);
-}
-
 const branchOf = (t) => t.file.replace(/\.md$/, "").toLowerCase();
 
 async function changedFiles(dir) {
@@ -405,12 +400,14 @@ async function processTicket(t, opts) {
   const logFile = path.join(LOG_DIR, `${t.id}.log`);
   state.tickets[t.id].attempts += 1;
 
-  setState(t.id, "running", "creating worktree");
-  await withRepoLock(() => createWorktree(t, wt));
+  setState(t.id, "running", "preparing worktree");
+  const continuing = await withRepoLock(() =>
+    prepareTicketWorktree({ worktree: wt, branch: branchOf(t), base: BASE, git }),
+  );
   await installDeps(wt, logFile);
 
   setState(t.id, "running", `${t.owner} implementing`);
-  const first = await runAgent(t, wt, implementPrompt(t), "implement");
+  const first = await runAgent(t, wt, implementPrompt(t, continuing), "implement");
   if (first.code !== 0) log(`${t.id}: agent exited ${first.code}${first.timedOut ? " (timed out)" : ""}; checking its work anyway`);
 
   setState(t.id, "running", "checks");
@@ -423,8 +420,9 @@ async function processTicket(t, opts) {
   }
 
   const files = await changedFiles(wt);
-  if (files.length === 0) throw new Error("agent made no changes");
-  const warnings = scopeWarnings(t, files);
+  const committed = await git(["diff", "--name-only", `${BASE}...HEAD`], { cwd: wt });
+  if (files.length === 0 && !committed.tail.trim()) throw new Error("agent made no changes");
+  const warnings = scopeWarnings(t, [...files, ...committed.tail.split("\n").filter(Boolean)]);
   await commitAll(t, wt);
 
   setState(t.id, "running", "merging");
@@ -466,7 +464,7 @@ async function runAll(opts) {
       state.tickets[t.id].state = "running";
       const p = processTicket(t, opts)
         .catch((err) => {
-          if (err instanceof NeedsHuman) setState(t.id, "needs-human", err.message);
+          if (err instanceof NeedsHuman || err instanceof WorktreeNeedsReview) setState(t.id, "needs-human", err.message);
           else setState(t.id, "failed", err.message);
         })
         .finally(() => active.delete(t.id));
@@ -592,8 +590,8 @@ async function main() {
       for (const t of TICKETS) {
         const wt = path.join(WT_ROOT, t.id);
         if (isDone(t.id) && fs.existsSync(wt)) {
-          await git(["worktree", "remove", "--force", wt], { strict: false });
-          log(`removed worktree ${t.id}`);
+          const removed = await git(["worktree", "remove", wt], { strict: false });
+          log(removed.code === 0 ? `removed worktree ${t.id}` : `kept worktree ${t.id}: ${removed.tail.trim()}`);
         }
       }
       return git(["worktree", "prune"]);

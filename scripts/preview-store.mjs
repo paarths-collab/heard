@@ -22,7 +22,7 @@ export class PreviewStore {
   }
   async copyCompleteBuild() {
     const before = await this.readMarker();
-    if (this.generations.length && (!before || before === this.marker)) return false;
+    if (!before || before === this.marker) return false;
     await stat(join(this.source, "index.html"));
     const generation = await mkdtemp(join(tmpdir(), "communication-preview-"));
     try {

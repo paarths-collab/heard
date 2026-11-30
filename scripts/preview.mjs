@@ -9,7 +9,9 @@ const types = {
   ".webmanifest": "application/manifest+json", ".wasm": "application/wasm",
   ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2",
 };
-await store.refresh();
+if (!(await store.refresh())) {
+  throw new Error("No complete production build. Run npm run build before starting the preview.");
+}
 const updates=setInterval(()=>{void store.refresh().catch(()=>{/* Keep serving the last complete generation. */});},1000);
 const servers=[];
 for(const signal of ["SIGINT","SIGTERM"]) process.once(signal,()=>{

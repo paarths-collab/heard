@@ -71,12 +71,10 @@ export class PointerDwellAdapter extends BrowserInputAdapter {
     const click = (event: MouseEvent) => {
       if (event.button !== 0 || event.defaultPrevented) return;
       const target = hit(event, true);
-      if (!target) return;
+      // Native fields own their click. A focus update during capture can render
+      // a controlled checkbox back to its old value before React sees the change.
+      if (!target || isField(target)) return;
       hovered = target;
-      if (isField(target)) {
-        controller.focus(target.id);
-        return;
-      }
       controller.focus(target.id);
       controller.confirm(this.method);
     };

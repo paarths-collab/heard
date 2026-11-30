@@ -1,16 +1,14 @@
 .lab {
   max-width: 72rem;
   margin-inline: auto;
-  padding: var(--space-3);
   display: grid;
   gap: var(--space-3);
 }
 
 .header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: var(--space-2);
 }
 .header h1 {
@@ -20,90 +18,51 @@
   margin: 0;
   max-width: 44rem;
 }
-.headerActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-.headerActions button {
-  min-height: 52px;
-  padding: var(--space-1) var(--space-3);
-  font: inherit;
+.connect {
+  min-height: 3rem;
+  margin-top: var(--space-1);
   font-weight: 650;
   color: var(--color-text);
-  background: var(--color-board-mint);
+  background: var(--color-board-lavender);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  cursor: pointer;
 }
-.headerActions button:first-child {
-  color: var(--color-on-primary);
-  background: var(--color-primary);
-  border-color: transparent;
-}
-.headerActions button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.headerActions button:focus-visible,
+.connect:focus-visible,
 .switch:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 3px;
 }
 
-.grid {
+.grid,
+.demoGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  gap: var(--space-3);
-}
-@media (max-width: 860px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* A simplified Uno: teal board, USB port, chip and the pin 13 LED. */
-.board {
-  position: relative;
-  margin: 0;
-  min-height: 220px;
-  padding: var(--space-3);
-  border-radius: 1.2rem;
-  background: linear-gradient(160deg, #0f7c86, #0b5f68);
-  color: #e8fbfb;
-  box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.12), 0 10px 24px rgb(15 60 66 / 0.25);
-  display: grid;
-  align-content: end;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
 }
-.usb {
-  position: absolute;
-  top: 18px;
-  left: -10px;
-  width: 64px;
-  height: 46px;
+.demo {
   display: grid;
-  place-items: center;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #25363a;
-  background: linear-gradient(#e3e7e8, #b9c1c3);
-  border-radius: 6px;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-panel);
+  background: var(--color-message);
+  border: 1px solid var(--color-rule);
 }
-.chip {
-  position: absolute;
-  top: 34%;
-  right: 12%;
-  width: 46%;
-  padding: 0.9rem 0;
-  text-align: center;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 0.85rem;
-  letter-spacing: 0.06em;
-  color: #cfd8da;
-  background: #1d2427;
-  border-radius: 4px;
-  box-shadow: 0 0 0 4px #1d2427, 0 0 0 6px rgb(255 255 255 / 0.08);
+.demo h2,
+.demo p {
+  margin: 0;
+}
+.firmwareState {
+  font-weight: 650;
+  color: var(--color-focus);
+}
+.firmwareState[role="alert"] {
+  color: var(--color-alert);
+}
+.boardStatus {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
 }
 .ledRow {
   display: flex;
@@ -122,24 +81,19 @@
   background: #ffcf3f;
   box-shadow: 0 0 14px 4px rgb(255 207 63 / 0.75);
 }
-.board figcaption {
-  font-size: 0.9rem;
-  color: #c6eef0;
-}
-
 .buttons {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
-  margin-top: var(--space-2);
+  gap: var(--space-1);
 }
 .switch {
-  min-height: 150px;
+  min-width: 0;
+  min-height: var(--tile-min);
   display: grid;
   justify-items: center;
   align-content: center;
   gap: 0.4rem;
-  padding: var(--space-2) var(--space-1);
+  padding: var(--space-1);
   font: inherit;
   color: var(--color-text);
   background: var(--color-surface);
@@ -150,7 +104,7 @@
   user-select: none;
 }
 .switch small {
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   color: var(--color-muted);
   text-align: center;
 }
@@ -160,8 +114,8 @@
 }
 .cap {
   --cap: #2f9e6a;
-  width: 72px;
-  height: 72px;
+  width: min(3rem, 100%);
+  aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--cap), white 35%), var(--cap) 60%);
   box-shadow: 0 6px 0 color-mix(in srgb, var(--cap), black 35%), 0 8px 14px rgb(0 0 0 / 0.2);
@@ -187,11 +141,6 @@
   font-size: 0.92rem;
 }
 
-.sideColumn {
-  display: grid;
-  gap: var(--space-2);
-  align-content: start;
-}
 .panel {
   padding: var(--space-2);
   background: var(--color-surface);
@@ -208,7 +157,7 @@
 
 .tiles {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-1);
 }
 .tile {
@@ -227,6 +176,7 @@
   background: var(--color-board-yellow);
 }
 .chosen {
+  min-height: 1.5em;
   font-weight: 650;
   color: var(--color-focus);
 }
@@ -234,7 +184,7 @@
 .monitor {
   margin: 0;
   padding: var(--space-1) var(--space-2);
-  min-height: 9rem;
+  min-height: 5rem;
   max-height: 14rem;
   overflow: auto;
   list-style: none;
@@ -250,4 +200,31 @@
 }
 .monitor .muted {
   color: #9ab8ad;
+}
+
+@media (max-width: 53rem) {
+  .demoGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 36rem) {
+  .lab {
+    padding: var(--space-2);
+  }
+  .header,
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tile {
+    min-height: 3.5rem;
+    overflow-wrap: anywhere;
+  }
+  .switch {
+    gap: 0.25rem;
+  }
+  .switch strong,
+  .switch small {
+    overflow-wrap: anywhere;
+  }
 }

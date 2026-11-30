@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { SwitchBoxEmulator, type SwitchButton } from "../../../accessibility/serial/emulator";
-import { SwitchLineParser, type SwitchEvent } from "../../../accessibility/serial/protocol";
+import { SwitchLineParser } from "../../../accessibility/serial/protocol";
 import { switchHub } from "../../../accessibility/serial/switchHub";
 import {
   connectArduinoSwitch,
@@ -9,7 +9,7 @@ import {
   webSerialAvailable,
 } from "../../../accessibility/serial/webSerial";
 import { LabExit } from "../../components/LabExit";
-import { usePhrasePlayback } from "../../layout/phrasePlayback";
+import { usePhrasePlayback, usePlaybackDisplay } from "../../layout/phrasePlayback";
 import { switchStatusText, useSwitchStatus } from "../Settings/ArduinoSwitch";
 import styles from "./hardwareLab.module.css";
 
@@ -26,9 +26,9 @@ interface LogLine {
 }
 
 const buttons: { id: SwitchButton; label: string; hint: string }[] = [
-  { id: "select", label: "SELECT", hint: "Pin 2 · picks the highlighted tile" },
-  { id: "next", label: "NEXT", hint: "Pin 3 · moves the highlight" },
-  { id: "help", label: "HELP", hint: "Pin 4 · hold 1 second" },
+  { id: "select", label: "SELECT", hint: "Speak the highlighted reply" },
+  { id: "next", label: "NEXT", hint: "Move the highlight" },
+  { id: "help", label: "HELP", hint: "Hold for one second" },
 ];
 
 /**
@@ -38,6 +38,7 @@ const buttons: { id: SwitchButton; label: string; hint: string }[] = [
 export default function HardwareLab() {
   const navigate = useNavigate();
   const playback = usePhrasePlayback();
+  const speech = usePlaybackDisplay();
   const status = useSwitchStatus();
   const board = useRef<SwitchBoxEmulator | null>(null);
   const [state, setState] = useState<"loading" | "running" | "error">("loading");
@@ -58,7 +59,9 @@ export default function HardwareLab() {
       setLog((lines) => [{ id: nextId.current++, at, text }, ...lines].slice(0, MAX_LOG));
     void (async () => {
       try {
-        const hex = await (await fetch(FIRMWARE_URL)).text();
+        const response = await fetch(FIRMWARE_URL);
+        if (!response.ok) throw new Error("Firmware could not be loaded.");
+        const hex = await response.text();
         if (stopped) return;
         let pending = "";
         const emulator = new SwitchBoxEmulator(
@@ -106,17 +109,33 @@ export default function HardwareLab() {
     };
   }, []);
 
-  // The demo board scans by itself; switch events from either board drive it.
+  useEffect(() => {
+    const releaseButtons = () => {
+      for (const { id } of buttons) board.current?.setButton(id, false);
+      setDown({});
+    };
+    const onVisibility = () => {
+      if (document.hidden) releaseButtons();
+    };
+    window.addEventListener("blur", releaseButtons);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("blur", releaseButtons);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  // The demo board scans by itself and receives events from its own emulator.
   const highlightRef = useRef(0);
   useEffect(() => {
     highlightRef.current = highlight;
   }, [highlight]);
   useEffect(() => {
     const timer = setInterval(() => setHighlight((i) => (i + 1) % DEMO_TILES.length), SCAN_MS);
-    // The box drives this demo board only; the person's own switch (Space)
-    // still scans the page, so it can always reach "Back to settings".
+    // The emulated box drives the demo. Physical switches keep page navigation.
     const release = switchHub.capture();
-    const off = switchHub.onEvent((event: SwitchEvent) => {
+    const off = switchHub.onEvent((event, source) => {
+      if (source !== "emulator") return;
       if (event === "NEXT") setHighlight((i) => (i + 1) % DEMO_TILES.length);
       if (event === "SELECT") {
         const text = DEMO_TILES[highlightRef.current]!;
@@ -137,6 +156,7 @@ export default function HardwareLab() {
   }
   const pointer = (button: SwitchButton) => ({
     onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
+      if (event.button > 0 || event.isPrimary === false) return;
       try {
         // Keep receiving the release even if the pointer slides off the button.
         event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -147,6 +167,12 @@ export default function HardwareLab() {
     },
     onPointerUp: () => press(button, false),
     onPointerCancel: () => press(button, false),
+    onLostPointerCapture: () => press(button, false),
+    onPointerLeave: (event: PointerEvent<HTMLButtonElement>) => {
+      if (!event.currentTarget.hasPointerCapture?.(event.pointerId))
+        press(button, false);
+    },
+    onBlur: () => press(button, false),
     onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
       if ((event.key === " " || event.key === "Enter") && !event.repeat) {
         event.preventDefault();
@@ -169,43 +195,33 @@ export default function HardwareLab() {
         <div>
           <h1 id="hardware-lab-title">Hardware Lab</h1>
           <p>
-            The real Heard switch-box firmware, running on an emulated Arduino Uno (ATmega328P at 16 MHz)
-            and connected to Heard the same way a physical board is over USB.
+            Try the Heard switch here without an Arduino board or USB cable. Your browser runs the same firmware
+            that powers the USB switch, using an emulated Arduino Uno.
+          </p>
+          <p className={styles.note}>
+            The emulator works offline once Heard’s offline files are ready.
           </p>
         </div>
-        <div className={styles.headerActions}>
-          <button
-            type="button"
-            onClick={() => void (realBoard ? disconnectArduinoSwitch() : connectArduinoSwitch())}
-            disabled={!realBoard && !webSerialAvailable()}
-          >
-            {realBoard ? "Disconnect real Arduino" : "Connect real Arduino"}
-          </button>
-          <LabExit
-            id="hardware-lab"
-            section="Hardware Lab"
-            label="Back to settings"
-            onExit={() => navigate("/settings?section=Arduino+switch")}
-          />
-        </div>
+        <LabExit
+          id="hardware-lab"
+          section="Hardware Lab"
+          label="Back to settings"
+          onExit={() => navigate("/settings?section=Arduino+switch")}
+        />
       </header>
 
-      <div className={styles.grid}>
-        <div className={styles.boardColumn}>
-          <figure className={styles.board} aria-label="Emulated Arduino Uno switch box">
-            <div className={styles.usb} aria-hidden="true">USB</div>
-            <div className={styles.chip} aria-hidden="true">ATmega328P</div>
-            <div className={styles.ledRow}>
-              <span className={styles.led} data-on={led} aria-hidden="true" />
-              <span>Pin 13 LED {led ? "on" : "off"}</span>
-            </div>
-            <figcaption>
-              {state === "loading" && "Loading firmware…"}
-              {state === "error" && "Could not load the firmware file."}
-              {state === "running" && `Running heard-switch.hex · ${speed ? `${speed}% of real speed` : "starting"}`}
-            </figcaption>
-          </figure>
-
+      <section className={styles.demo} aria-labelledby="demo-title">
+        <h2 id="demo-title">Try the simulated switch</h2>
+        <p>
+          The highlight moves through the replies. Press NEXT to move it yourself,
+          then SELECT to speak the highlighted reply.
+        </p>
+        <p className={styles.firmwareState} role={state === "error" ? "alert" : "status"}>
+          {state === "loading" && "Loading firmware…"}
+          {state === "error" && "Could not load the firmware file. Open the lab online to try again."}
+          {state === "running" && "Firmware running on this device"}
+        </p>
+        <div className={styles.demoGrid}>
           <div className={styles.buttons}>
             {buttons.map((button) => (
               <button
@@ -224,45 +240,73 @@ export default function HardwareLab() {
               </button>
             ))}
           </div>
-          <p className={styles.note}>
-            Press and hold like a real button. HELP must be held for one second, exactly as the firmware
-            requires.
+          <div
+            className={styles.tiles}
+            role="group"
+            aria-label="Sample replies"
+          >
+            {DEMO_TILES.map((text, index) => (
+              <div
+                key={text}
+                className={styles.tile}
+                data-active={index === highlight}
+                aria-current={index === highlight || undefined}
+              >
+                {text}
+              </div>
+            ))}
+          </div>
+        </div>
+        <p role="status" className={styles.chosen}>
+          {chosen ? `Selected: ${chosen}` : "Choose a reply with SELECT."}
+        </p>
+        {chosen && speech.text === chosen && speech.error && (
+          <p role="alert">{speech.error}</p>
+        )}
+        <p className={styles.note}>
+          Holding HELP for one second activates Heard’s help alert and can notify
+          paired family members.
+        </p>
+      </section>
+
+      <div className={styles.grid}>
+        <section className={styles.panel} aria-labelledby="monitor-title">
+          <h2 id="monitor-title">Firmware messages</h2>
+          <p className={styles.note}>Serial output from the emulator at 9600 baud.</p>
+          <p className={styles.boardStatus}>
+            <span className={styles.ledRow}>
+              <span className={styles.led} data-on={led} aria-hidden="true" />
+              Pin 13 LED {led ? "on" : "off"}
+            </span>
+            {speed > 0 && <span>{speed}% of real speed</span>}
           </p>
-        </div>
-
-        <div className={styles.sideColumn}>
-          <section className={styles.panel} aria-labelledby="link-title">
-            <h2 id="link-title">Connection to Heard</h2>
-            <p role="status">{switchStatusText(status)}</p>
-            <p className={styles.muted}>Last message: {status.last ?? "none yet"}</p>
-          </section>
-
-          <section className={styles.panel} aria-labelledby="demo-title">
-            <h2 id="demo-title">Heard, driven by the switch</h2>
-            <div className={styles.tiles}>
-              {DEMO_TILES.map((text, index) => (
-                <div key={text} className={styles.tile} data-active={index === highlight}>
-                  {text}
-                </div>
-              ))}
-            </div>
-            <p role="status" className={styles.chosen}>
-              {chosen ? `Selected and spoken: ${chosen}` : "Press SELECT when the tile you want is highlighted."}
-            </p>
-          </section>
-
-          <section className={styles.panel} aria-labelledby="monitor-title">
-            <h2 id="monitor-title">Serial monitor (9600 baud)</h2>
-            <ol className={styles.monitor} aria-live="polite">
-              {log.length === 0 && <li className={styles.muted}>Waiting for the board…</li>}
-              {log.map((line) => (
-                <li key={line.id}>
-                  <time>{(line.at / 1000).toFixed(2)} s</time> {line.text}
-                </li>
-              ))}
-            </ol>
-          </section>
-        </div>
+          <ol className={styles.monitor}>
+            {log.length === 0 && <li className={styles.muted}>Waiting for the board…</li>}
+            {log.map((line) => (
+              <li key={line.id}>
+                <time>{(line.at / 1000).toFixed(2)} s</time> {line.text}
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section className={styles.panel} aria-labelledby="usb-title">
+          <h2 id="usb-title">Physical Arduino</h2>
+          <p>Connect a USB switch to use it for switch scanning across Heard.</p>
+          <p role="status">
+            {realBoard || status.error ? switchStatusText(status) : "No physical Arduino connected."}
+          </p>
+          {webSerialAvailable() ? (
+            <button
+              className={styles.connect}
+              type="button"
+              onClick={() => void (realBoard ? disconnectArduinoSwitch() : connectArduinoSwitch())}
+            >
+              {realBoard ? "Disconnect real Arduino" : "Connect real Arduino"}
+            </button>
+          ) : (
+            <p className={styles.note}>Use desktop Chrome to connect a USB switch.</p>
+          )}
+        </section>
       </div>
     </section>
   );

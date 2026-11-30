@@ -12,6 +12,7 @@ export interface SwitchStatus {
 }
 
 type Listener<T> = (value: T) => void;
+type SwitchListener = (event: SwitchEvent, source: SwitchSource) => void;
 
 /**
  * One place for switch events from any source. The app reacts to events here,
@@ -19,13 +20,13 @@ type Listener<T> = (value: T) => void;
  */
 export class SwitchHub {
   private status: SwitchStatus = { source: null, ready: false, last: null, error: "" };
-  private readonly eventListeners = new Set<Listener<SwitchEvent>>();
+  private readonly eventListeners = new Set<SwitchListener>();
   private readonly statusListeners = new Set<Listener<SwitchStatus>>();
   private captures = 0;
 
   /**
-   * A page with its own scanning demo (the Hardware Lab) takes SELECT and NEXT
-   * for itself, so they do not also drive app-wide scanning. Returns release.
+   * A page with its own scanning demo (the Hardware Lab) takes the emulator's
+   * SELECT and NEXT for itself. Physical switches keep app-wide scanning.
    */
   capture(): () => void {
     this.captures++;
@@ -46,7 +47,7 @@ export class SwitchHub {
     return this.status;
   }
 
-  onEvent(listener: Listener<SwitchEvent>) {
+  onEvent(listener: SwitchListener) {
     this.eventListeners.add(listener);
     return () => {
       this.eventListeners.delete(listener);
@@ -65,11 +66,12 @@ export class SwitchHub {
     for (const listener of [...this.statusListeners]) listener(this.status);
   }
 
-  /** Deliver one event from `source`. */
+  /** Deliver each event with its own source, keeping a USB connection visible. */
   emit(source: SwitchSource, event: SwitchEvent) {
-    this.setStatus({ source, last: event, ready: true, error: "" });
+    if (source === "arduino" || this.status.source !== "arduino")
+      this.setStatus({ source, last: event, ready: true, error: "" });
     if (event === "HELLO" || event === "PING") return;
-    for (const listener of [...this.eventListeners]) listener(event);
+    for (const listener of [...this.eventListeners]) listener(event, source);
   }
 }
 

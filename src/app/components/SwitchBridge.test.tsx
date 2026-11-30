@@ -41,3 +41,17 @@ it("leaves SELECT and NEXT to a page that captured the box, but still says help"
   expect(move).toHaveBeenCalledWith("next");
   window.removeEventListener("keydown", keys, true);
 });
+
+it("keeps the physical Arduino available for navigation during an emulated demo", async () => {
+  await renderScreen("/", { inputMethod: "switch" });
+  const keys = vi.fn();
+  window.addEventListener("keydown", keys, true);
+  const release = switchHub.capture();
+  try {
+    act(() => switchHub.emit("arduino", "SELECT"));
+    expect(keys).toHaveBeenCalledWith(expect.objectContaining({ key: " " }));
+  } finally {
+    release();
+    window.removeEventListener("keydown", keys, true);
+  }
+});

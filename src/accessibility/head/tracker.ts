@@ -21,9 +21,12 @@ export async function startHeadTracker(
   onFrame: (frame: HeadFrame) => void,
   /** A visible video element for a camera preview; otherwise a hidden one is used. */
   preview?: HTMLVideoElement,
+  signal?: AbortSignal,
 ): Promise<HeadTracker> {
+  signal?.throwIfAborted();
   const { FaceLandmarker, FilesetResolver } =
     await import("@mediapipe/tasks-vision");
+  signal?.throwIfAborted();
   const stream = await navigator.mediaDevices.getUserMedia({
     video: { facingMode: "user", width: 640, height: 480 },
     audio: false,
@@ -36,14 +39,18 @@ export async function startHeadTracker(
   const stop = () => {
     if (stopped) return;
     stopped = true;
+    signal?.removeEventListener("abort", stop);
     cancelAnimationFrame(frameRequest);
     for (const track of stream.getTracks()) track.stop();
-    video.srcObject = null;
+    if (video.srcObject === stream) video.srcObject = null;
     landmarker?.close();
   };
 
+  signal?.addEventListener("abort", stop, { once: true });
   try {
+    signal?.throwIfAborted();
     const fileset = await FilesetResolver.forVisionTasks(WASM_PATH);
+    signal?.throwIfAborted();
     const options = (delegate: "GPU" | "CPU") => ({
       baseOptions: { modelAssetPath: MODEL_PATH, delegate },
       runningMode: "VIDEO" as const,
@@ -51,15 +58,24 @@ export async function startHeadTracker(
       outputFaceBlendshapes: true,
       outputFacialTransformationMatrixes: true,
     });
-    landmarker = await FaceLandmarker.createFromOptions(
+    const started = await FaceLandmarker.createFromOptions(
       fileset,
       options("GPU"),
-    ).catch(() => FaceLandmarker.createFromOptions(fileset, options("CPU")));
+    ).catch(() => {
+      signal?.throwIfAborted();
+      return FaceLandmarker.createFromOptions(fileset, options("CPU"));
+    });
+    if (signal?.aborted) {
+      started.close();
+      signal.throwIfAborted();
+    }
+    landmarker = started;
 
     video.muted = true;
     video.playsInline = true;
     video.srcObject = stream;
     await video.play();
+    signal?.throwIfAborted();
   } catch (error) {
     stop();
     throw error;

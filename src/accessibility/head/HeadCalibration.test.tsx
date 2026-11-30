@@ -19,7 +19,7 @@ beforeEach(() =>
 );
 afterEach(() => vi.useRealTimers());
 
-function host(preferences: InMemoryPreferencesRepo) {
+function host(preferences: InMemoryPreferencesRepo, gate?: Promise<void>) {
   let emit: ((frame: HeadFrame) => void) | undefined;
   const stop = vi.fn();
   const value: HeadCalibrationHost = {
@@ -27,6 +27,7 @@ function host(preferences: InMemoryPreferencesRepo) {
     beginCalibration: vi.fn(),
     endCalibration: vi.fn(),
     openTracker: vi.fn(async (onFrame) => {
+      if (gate) await gate;
       emit = onFrame;
       return { stop };
     }),
@@ -34,8 +35,11 @@ function host(preferences: InMemoryPreferencesRepo) {
   return { value, stop, emit: (frame: HeadFrame) => emit?.(frame) };
 }
 
-async function renderCalibration(preferences: InMemoryPreferencesRepo) {
-  const head = host(preferences);
+async function renderCalibration(
+  preferences: InMemoryPreferencesRepo,
+  gate?: Promise<void>,
+) {
+  const head = host(preferences, gate);
   const onComplete = vi.fn();
   const view = render(
     <ServicesProvider
@@ -119,6 +123,24 @@ it("releases the camera and resumes the adapter on unmount", async () => {
   view.unmount();
   expect(stop).toHaveBeenCalled();
   expect(value.endCalibration).toHaveBeenCalled();
+  expect(onComplete).not.toHaveBeenCalled();
+});
+
+it("releases a camera that finishes opening after calibration closes", async () => {
+  let open!: () => void;
+  const gate = new Promise<void>((resolve) => { open = resolve; });
+  const { onComplete, value, stop, view } = await renderCalibration(
+    new InMemoryPreferencesRepo(),
+    gate,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Start" }));
+  const signal = vi.mocked(value.openTracker).mock.lastCall?.[2];
+  expect(signal?.aborted).toBe(false);
+  view.unmount();
+  expect(signal?.aborted).toBe(true);
+  await act(async () => open());
+  expect(stop).toHaveBeenCalledOnce();
+  expect(value.endCalibration).toHaveBeenCalledOnce();
   expect(onComplete).not.toHaveBeenCalled();
 });
 

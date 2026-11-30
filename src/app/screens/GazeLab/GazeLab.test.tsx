@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { GazeDwell } from "../../../accessibility/gaze/dwell";
 import type { HeadFrame } from "../../../accessibility/head/gestures";
 import type { Landmark } from "../../../accessibility/gaze/iris";
 import { renderScreen } from "../../layout/testScreen";
@@ -49,14 +50,21 @@ function lookAtTarget() {
   const sy = match ? Number(match[2]) / window.innerHeight : 0.5;
   camera.onFrame!({ t: (t += 50), yaw: 0, points: face(-(sx - 0.5) * 0.04, (sy - 0.5) * 0.016) });
 }
-async function run(ms: number) {
+async function run(ms: number, missHalf = false) {
   for (let elapsed = 0; elapsed < ms; elapsed += 50) {
-    act(() => lookAtTarget());
+    act(() => {
+      if (missHalf && elapsed % 100 === 0)
+        camera.onFrame!({ t: (t += 50), yaw: null });
+      else lookAtTarget();
+    });
     await act(() => vi.advanceTimersByTimeAsync(50));
   }
 }
 
-it("calibrates on simulated eyes and reports accuracy, without speaking", async () => {
+it.each([
+  { missHalf: false, result: "Accuracy target met" },
+  { missHalf: true, result: "Accuracy below target" },
+])("calibrates on simulated eyes and reports $result", async ({ missHalf, result }) => {
   vi.useFakeTimers();
   const { speech } = await renderScreen("/gaze-lab");
   expect(screen.getByRole("heading", { name: "Gaze Lab" })).toBeVisible();
@@ -72,8 +80,8 @@ it("calibrates on simulated eyes and reports accuracy, without speaking", async 
   expect(screen.getByRole("button", { name: "Measure accuracy" })).toBeEnabled();
 
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Measure accuracy" })));
-  await run(4 * 2300 + 200);
-  expect(screen.getByText("Ready for eye control")).toBeVisible();
+  await run(4 * 2300 + 200, missHalf);
+  expect(screen.getByText(result)).toBeVisible();
   expect(speech.spoken).toEqual([]);
 
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Stop camera" })));
@@ -92,17 +100,34 @@ it("releases a camera that finishes opening after the helper left the page", asy
   expect(camera.stop).toHaveBeenCalledTimes(1);
 });
 
-it("gives switch users a registered way back to settings that also stops the camera", async () => {
+it("lets a switch user exit while calibration is running and stops the camera", async () => {
+  vi.useFakeTimers();
   const { selection, view } = await renderScreen("/gaze-lab", { inputMethod: "switch" });
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start camera" })));
-  const exit = selection.getTargets().find((target) => target.label === "Back to settings");
-  expect(exit).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Calibrate (9 dots)" }));
+  expect(screen.getByText("Look at the dot: 1 of 9")).toBeVisible();
+  await act(async () => vi.advanceTimersByTimeAsync(1500));
+  expect(selection.getState().activeSectionId).toBe("gaze-lab-exit");
   // Scanning: the first press enters the section, the second picks the tile.
-  for (let press = 0; press < 2; press++)
-    act(() => {
-      selection.focus(exit!.id);
-      expect(selection.confirm("switch")).toBe(true);
-    });
+  fireEvent.keyDown(window, { key: " " });
+  expect(selection.getState().focusedTargetId).toBe("gaze-lab-exit-tile");
+  fireEvent.keyDown(window, { key: " " });
   expect(camera.stop).toHaveBeenCalled();
-  expect(view.container.querySelector("#gaze-lab-title")).toBeNull();
+  expect(view.queryByRole("region", { name: "Gaze Lab" })).toBeNull();
+});
+
+it("allows a single gaze exit while keeping the lab camera off in gaze mode", async () => {
+  vi.useFakeTimers();
+  const { selection } = await renderScreen("/gaze-lab", { inputMethod: "gaze" });
+  expect(screen.getByRole("button", { name: "Start camera" })).toBeDisabled();
+  const exit = screen.getByRole("button", { name: "Back to settings" });
+  exit.style.visibility = "visible";
+  vi.spyOn(exit, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 200, 150));
+  const dwell = new GazeDwell(selection);
+  for (let i = 0; i < 8; i++) {
+    act(() => dwell.update({ x: 100, y: 75 }, 1500));
+    await act(() => vi.advanceTimersByTimeAsync(200));
+  }
+  expect(screen.getByRole("heading", { name: "Input method" })).toBeVisible();
+  act(() => dwell.reset());
 });

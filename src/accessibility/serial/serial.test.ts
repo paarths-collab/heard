@@ -21,7 +21,29 @@ it("passes only actions to listeners and tracks connection status", () => {
   expect(events).not.toHaveBeenCalled();
   expect(hub.getStatus()).toMatchObject({ source: "emulator", ready: true, last: "PING" });
   hub.emit("emulator", "SELECT");
-  expect(events).toHaveBeenCalledWith("SELECT");
+  expect(events).toHaveBeenCalledWith("SELECT", "emulator");
+});
+
+it("keeps the connected Arduino visible while the emulator is running", () => {
+  const hub = new SwitchHub();
+  const events = vi.fn();
+  hub.onEvent(events);
+  hub.setStatus({ source: "arduino", ready: false });
+  hub.emit("emulator", "HELLO");
+  expect(hub.getStatus()).toMatchObject({ source: "arduino", ready: false });
+  hub.emit("arduino", "HELLO");
+  hub.emit("emulator", "SELECT");
+  hub.emit("arduino", "NEXT");
+  hub.emit("emulator", "PING");
+  expect(hub.getStatus()).toMatchObject({
+    source: "arduino",
+    last: "NEXT",
+    ready: true,
+  });
+  expect(events.mock.calls).toEqual([
+    ["SELECT", "emulator"],
+    ["NEXT", "arduino"],
+  ]);
 });
 
 /** A fake USB serial port whose readable stream we feed by hand. */
@@ -48,11 +70,30 @@ it("reads a real board's lines over Web Serial into the hub, then reports unplug
   expect(hub.getStatus()).toMatchObject({ source: "arduino", ready: false });
 
   fake.push("HELLO HEARD 1\r\nSELECT\r\n");
-  await vi.waitFor(() => expect(events).toHaveBeenCalledWith("SELECT"));
+  await vi.waitFor(() => expect(events).toHaveBeenCalledWith("SELECT", "arduino"));
   expect(hub.getStatus().ready).toBe(true);
 
   fake.end();
   await vi.waitFor(() => expect(hub.getStatus().source).toBeNull());
+  expect(fake.port.close).toHaveBeenCalledOnce();
+});
+
+it("coalesces repeated clicks while the USB switch picker is open", async () => {
+  const hub = new SwitchHub();
+  const fake = fakeSerial();
+  let pick!: (port: typeof fake.port) => void;
+  const serial = {
+    requestPort: vi.fn(() => new Promise<typeof fake.port>((resolve) => {
+      pick = resolve;
+    })),
+  };
+  const started = connectArduinoSwitch(hub, serial);
+  await connectArduinoSwitch(hub, serial);
+  expect(serial.requestPort).toHaveBeenCalledOnce();
+  pick(fake.port);
+  await started;
+  expect(fake.port.open).toHaveBeenCalledOnce();
+  await disconnectArduinoSwitch(hub);
 });
 
 it("handles a closed picker quietly, a failed open with a message, and disconnect", async () => {

@@ -31,6 +31,7 @@ export class SwitchScanningAdapter extends BrowserInputAdapter {
         event.altKey ||
         event.ctrlKey ||
         event.metaKey ||
+        event.defaultPrevented ||
         event.isComposing ||
         document.hidden ||
         !controller.getSections().length
@@ -53,10 +54,11 @@ export class SwitchScanningAdapter extends BrowserInputAdapter {
         controller.exitSection();
       else controller.confirm("switch");
     };
-    window.addEventListener("keydown", press, true);
+    // Focused controls such as the emulator buttons can claim their own keys.
+    window.addEventListener("keydown", press);
     return () => {
       clearInterval(timer);
-      window.removeEventListener("keydown", press, true);
+      window.removeEventListener("keydown", press);
       controller.exitSection();
     };
   }

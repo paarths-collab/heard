@@ -51,6 +51,7 @@ export class HeadControlAdapter implements InputAdapter {
   );
   private controller?: SelectionController;
   private tracker?: HeadTracker;
+  private opening?: AbortController;
   private overlay?: HeadOverlay;
   private cleanup: Unsubscribe[] = [];
   /** Incremented on every start and stop, so a slow start cannot outlive a stop. */
@@ -143,14 +144,23 @@ export class HeadControlAdapter implements InputAdapter {
   }
 
   private async openCamera(generation: number) {
+    if (this.opening || this.tracker || document.hidden) return;
+    const attempt = new AbortController();
+    const { signal } = attempt;
+    this.opening = attempt;
     this.machine.reset();
     try {
-      const tracker = await this.openTracker((frame) => this.handle(frame));
-      // A second open (fast hide and show) or a hidden page keeps no extra camera.
+      const tracker = await this.openTracker(
+        (frame) => {
+          if (!signal.aborted) this.handle(frame);
+        },
+        undefined,
+        signal,
+      );
       if (
+        signal.aborted ||
         generation !== this.generation ||
         this.calibrating ||
-        this.tracker ||
         document.hidden
       ) {
         tracker.stop();
@@ -159,12 +169,17 @@ export class HeadControlAdapter implements InputAdapter {
       this.tracker = tracker;
       this.setStatus("lost");
     } catch (error) {
-      if (generation === this.generation) this.setStatus("error");
+      if (signal.aborted || generation !== this.generation) return;
+      this.setStatus("error");
       throw error;
+    } finally {
+      if (this.opening === attempt) this.opening = undefined;
     }
   }
 
   private closeCamera() {
+    this.opening?.abort();
+    this.opening = undefined;
     this.tracker?.stop();
     this.tracker = undefined;
     this.machine.reset();

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DEFAULT_PREFERENCES,
   type CalibrationProps,
@@ -15,7 +15,7 @@ import {
   type HeadCalibration as StoredCalibration,
   type HeadFrame,
 } from "./gestures";
-import type { HeadTracker } from "./tracker";
+import type { HeadTracker, startHeadTracker } from "./tracker";
 import styles from "./head.module.css";
 
 /** What the calibration screen needs from the adapter. */
@@ -24,9 +24,7 @@ export interface HeadCalibrationHost {
   readonly preferences: PreferencesRepo;
   beginCalibration(): void;
   endCalibration(): void;
-  readonly openTracker: (
-    onFrame: (frame: HeadFrame) => void,
-  ) => Promise<HeadTracker>;
+  readonly openTracker: typeof startHeadTracker;
 }
 
 type Phase =
@@ -88,9 +86,15 @@ export function HeadCalibration({
   const [stored, setStored] = useState<StoredCalibration>(() =>
     readCalibration(null),
   );
-  const run = useRef(0);
+  const run = useRef<AbortController | undefined>(undefined);
   const tracker = useRef<HeadTracker | undefined>(undefined);
   const started = useRef(false);
+  const stopRun = useCallback(() => {
+    run.current?.abort();
+    run.current = undefined;
+    tracker.current?.stop();
+    tracker.current = undefined;
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -107,30 +111,37 @@ export function HeadCalibration({
     };
   }, [preferences]);
 
-  useEffect(
-    () => () => {
-      run.current++;
-      tracker.current?.stop();
-      tracker.current = undefined;
+  useEffect(() => {
+    const onVisibility = () => {
+      if (!document.hidden || !run.current) return;
+      stopRun();
+      setMessage("Calibration was interrupted. Keep this screen visible and try again.");
+      setPhase("failed");
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      stopRun();
       if (started.current) {
         started.current = false;
         head.endCalibration();
       }
-    },
-    [head],
-  );
+    };
+  }, [head, stopRun]);
 
-  async function saveSetting(patch: Partial<StoredCalibration>) {
+  async function saveSetting(patch: Partial<StoredCalibration>, signal?: AbortSignal) {
     const prefs = await preferences.get();
+    signal?.throwIfAborted();
     await preferences.update({
       headCalibration: { ...readCalibration(prefs.headCalibration), ...patch },
     });
   }
 
   async function start() {
-    const id = ++run.current;
-    const alive = () => id === run.current;
-    tracker.current?.stop();
+    if (run.current) return;
+    const attempt = new AbortController();
+    run.current = attempt;
+    const alive = () => !attempt.signal.aborted;
     if (!started.current) {
       started.current = true;
       head.beginCalibration();
@@ -148,16 +159,23 @@ export function HeadCalibration({
     };
     let collect: ((frame: HeadFrame & { yaw: number }) => void) | undefined;
     try {
-      tracker.current = await head.openTracker((frame) => {
-        if (frame.yaw !== null) collect?.({ ...frame, yaw: frame.yaw });
-      });
+      const camera = await head.openTracker(
+        (frame) => {
+          if (alive() && frame.yaw !== null) collect?.({ ...frame, yaw: frame.yaw });
+        },
+        undefined,
+        attempt.signal,
+      );
+      if (!alive()) {
+        camera.stop();
+        return;
+      }
+      tracker.current = camera;
     } catch {
       if (alive())
         fail("The camera could not be started. Check camera permission.");
       return;
     }
-    if (!alive()) return;
-
     for (const step of STEPS) {
       if (step.phase === "gesture" && gesture === "neutralDwell") continue;
       setPhase(step.phase);
@@ -202,19 +220,19 @@ export function HeadCalibration({
       return;
     }
     try {
-      await saveSetting(outcome.calibration);
+      await saveSetting(outcome.calibration, attempt.signal);
     } catch {
       if (alive()) fail("The calibration could not be saved on this device.");
       return;
     }
     if (!alive()) return;
+    run.current = undefined;
     setPhase("done");
     onComplete({ ok: true });
   }
 
   function fail(text: string) {
-    tracker.current?.stop();
-    tracker.current = undefined;
+    stopRun();
     setMessage(text);
     setPhase("failed");
     onComplete({ ok: false, message: text });
@@ -255,9 +273,7 @@ export function HeadCalibration({
           sectionId={SECTION}
           label={phase === "done" ? "Finish" : "Cancel"}
           onActivate={() => {
-            run.current++;
-            tracker.current?.stop();
-            tracker.current = undefined;
+            stopRun();
             if (phase === "done") onComplete({ ok: true });
             else onCancel();
           }}

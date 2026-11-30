@@ -36,11 +36,14 @@ Arduino IDE: open `firmware/heard-switch/heard-switch.ino`, choose board **Ardui
 arduino-cli:
 
 ```bash
-arduino-cli core install arduino:avr
-arduino-cli upload -p <port> --fqbn arduino:avr:uno firmware/heard-switch
+arduino-cli core install arduino:avr@1.8.8
+arduino-cli board list
+HEARD_SERIAL_PORT=/dev/cu.usbmodem12301 # replace with your board's port
+arduino-cli compile --upload --verify --port "$HEARD_SERIAL_PORT" --fqbn arduino:avr:uno firmware/heard-switch
 ```
 
-`upload` compiles first if needed. Find the port with `arduino-cli board list`.
+Use the port shown by `arduino-cli board list`. The `compile --upload` command
+builds the sketch and uploads it to the board.
 
 To rebuild `public/firmware/heard-switch.hex`, run:
 

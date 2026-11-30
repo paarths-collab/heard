@@ -1,0 +1,5 @@
+.section[data-focused="true"] {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+  border-radius: var(--radius-control);
+}

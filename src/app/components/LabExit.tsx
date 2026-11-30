@@ -1,4 +1,7 @@
 import { SelectableTile, useSection } from "../../accessibility/components";
+import { useInputMethod } from "../layout/useInputMethod";
+import { HelperControls } from "../screens/Settings/Panel";
+import styles from "./LabExit.module.css";
 
 interface Props {
   /** Unique prefix for the section and tile ids. */
@@ -15,6 +18,18 @@ interface Props {
  */
 export function LabExit({ id, section, label, onExit }: Props) {
   const sectionId = `${id}-exit`;
-  useSection({ id: sectionId, label: section });
-  return <SelectableTile sectionId={sectionId} id={`${id}-exit-tile`} label={label} onActivate={onExit} />;
+  const { focused } = useSection({ id: sectionId, label: section });
+  const method = useInputMethod();
+  return (
+    <HelperControls pointer={method === "pointer"}>
+      <div className={styles.section} data-focused={focused}>
+        <SelectableTile
+          sectionId={sectionId}
+          id={`${id}-exit-tile`}
+          label={label}
+          onActivate={onExit}
+        />
+      </div>
+    </HelperControls>
+  );
 }

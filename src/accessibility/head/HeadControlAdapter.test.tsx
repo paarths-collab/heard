@@ -137,18 +137,38 @@ it("releases the camera while the page is hidden and reopens it once visible", a
     setHidden(true);
     expect(stop).toHaveBeenCalledTimes(1);
     expect(adapter.status).toBe("lost");
-    // Two quick visibility events open twice; only one camera may stay open.
+    // Two quick visibility events share one camera startup.
     setHidden(false);
     setHidden(false);
-    await vi.waitFor(() => expect(openTracker).toHaveBeenCalledTimes(3));
-    await vi.waitFor(() => expect(stop).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(openTracker).toHaveBeenCalledTimes(2));
+    expect(stop).toHaveBeenCalledTimes(1);
     expect(adapter.status).toBe("lost");
     adapter.stop();
-    expect(stop).toHaveBeenCalledTimes(3);
+    expect(stop).toHaveBeenCalledTimes(2);
   } finally {
     // Restore jsdom's inherited getter.
     delete (document as { hidden?: boolean }).hidden;
   }
+});
+
+it("cancels a pending board tracker before calibration takes the camera", async () => {
+  let allow!: (tracker: { stop: () => void }) => void;
+  const open = vi.fn<typeof import("./tracker").startHeadTracker>(
+    () => new Promise((resolve) => { allow = resolve; }),
+  );
+  const adapter = new HeadControlAdapter(new InMemoryPreferencesRepo(), open);
+  const started = adapter.start(new SelectionController());
+  await vi.waitFor(() => expect(open).toHaveBeenCalledOnce());
+  const signal = open.mock.lastCall?.[2];
+  expect(signal?.aborted).toBe(false);
+  const stop = vi.fn();
+  adapter.beginCalibration();
+  expect(signal?.aborted).toBe(true);
+  allow({ stop });
+  await started;
+  expect(stop).toHaveBeenCalledOnce();
+  expect(adapter.status).toBe("calibrating");
+  adapter.stop();
 });
 
 it("reports error and rejects when the camera cannot start", async () => {

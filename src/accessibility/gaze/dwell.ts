@@ -8,7 +8,8 @@ export function gazePanel(targets: readonly SelectableTarget[]) {
   if (targets.length === 0 || targets.length > 4) return null;
   const grid = (targets[0] as Partial<ElementTarget>).getElement?.()
     ?.parentElement;
-  if (grid) {
+  // A single large tile can be used directly, including a lab's return tile.
+  if (grid && targets.length > 1) {
     const style = getComputedStyle(grid);
     if (
       style.visibility !== "visible" ||
@@ -22,7 +23,9 @@ export function gazePanel(targets: readonly SelectableTarget[]) {
     const element = (target as Partial<ElementTarget>).getElement?.();
     if (
       element &&
-      (element.parentElement !== grid || element.closest("[hidden], [inert]"))
+      (element.parentElement !== grid ||
+        element.closest("[hidden], [inert]") ||
+        getComputedStyle(element).visibility !== "visible")
     )
       return null;
     const rect = target.getRect?.();

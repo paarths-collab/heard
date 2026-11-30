@@ -127,7 +127,7 @@ export function AppLayout({
                       : "Your message"}
                 </span>
                 <span aria-label="Speech source">
-                  {text && sourceLabels[origin]}
+                  {text && (origin === "keyboard" ? "Keyboard" : sourceLabels[origin])}
                 </span>
               </div>
               <div className={styles.utterance} role="status">

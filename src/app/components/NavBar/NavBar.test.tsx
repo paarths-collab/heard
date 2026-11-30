@@ -19,3 +19,16 @@ it("stays out of the way in hands-free modes, which keep four large targets", as
     view.unmount();
   }
 });
+
+it("reopens the demo from a later Home visit and closes the menu", async () => {
+  await renderScreen("/");
+  const nav = screen.getByRole("navigation", { name: "Pages" });
+  const menu = within(nav).getByText("More", { selector: "summary" }).closest("details")!;
+  fireEvent.click(within(nav).getByText("More", { selector: "summary" }));
+  expect(menu.open).toBe(true);
+  await act(async () =>
+    fireEvent.click(within(nav).getByRole("link", { name: "Demo & how it works" })),
+  );
+  expect(await screen.findByRole("heading", { name: "Welcome to Heard" })).toBeVisible();
+  expect(menu.open).toBe(false);
+});

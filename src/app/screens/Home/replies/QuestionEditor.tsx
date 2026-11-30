@@ -25,7 +25,7 @@ export function QuestionEditor({
     onActivate: () => ref.current?.focus(),
   });
   return (
-    <div className={editorStyles.editor}>
+    <div className={editorStyles.editor} data-unsaved={draft !== initial}>
       <p>
         A helper can type or correct what was said. The patient chooses their
         own reply.

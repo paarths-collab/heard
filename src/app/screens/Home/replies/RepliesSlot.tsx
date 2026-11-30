@@ -33,9 +33,11 @@ const quickAnswers = [
 export function RepliesSlot({
   method,
   back,
+  demo = false,
 }: {
   method: InputMethod | null;
   back?: Choice;
+  demo?: boolean;
 }) {
   const services = useServices();
   const { ai } = services;
@@ -248,21 +250,27 @@ export function RepliesSlot({
         />
       ) : (
         <>
-          <p role="status">
+          <p className={styles.replyRoute} role="status">
             {routeStatus({
               mode: prefs?.privacyMode ?? "private",
               cloudText: !!prefs?.consent.cloudText,
               model,
               origins: shown.suggestions.map((reply) => reply.origin),
-              questionViaCloud: !!shown.question && listeningSessionFor(services).heardByCloud(shown.question),
+              questionViaCloud: !demo && !!shown.question && listeningSessionFor(services).heardByCloud(shown.question),
             })}
           </p>
           {shown.question && (
-            <p>
-              {frame && shown.question.length > 100
-                ? Array.from(shown.question).slice(0, 90).join("") + "…"
-                : shown.question}
-            </p>
+            <div className={styles.questionCard}>
+              <span className={styles.questionLabel}>
+                {demo ? "Sample question · microphone off" : "Question to answer"}
+              </span>
+              <p>
+                {frame && shown.question.length > 100
+                  ? Array.from(shown.question).slice(0, 90).join("") + "…"
+                  : shown.question}
+              </p>
+              <span className={styles.replyHint}>Choose a reply below to say it aloud.</span>
+            </div>
           )}
           {shown.profileSummary && <p>{shown.profileSummary}</p>}
           {display.offerCloud && shown.phase !== "permission-required" && (

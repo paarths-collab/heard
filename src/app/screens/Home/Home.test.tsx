@@ -76,6 +76,26 @@ it("scans sections then phrases with Space and Enter, respecting disabled histor
   expect(await selectedResponses.topRelevant("", 10)).toEqual([]);
 });
 
+it("repeats the latest completed keyboard message from Home without learning it twice", async () => {
+  const { speech, selectedResponses } = await renderScreen("/");
+  fireEvent.click(homeButton("Please adjust my pillow."));
+  await act(async () => {});
+  await act(async () => fireEvent.click(screen.getByRole("link", { name: "Keyboard" })));
+  const { choose } = pointerKeyboard();
+  choose("H");
+  await act(async () => choose("Speak"));
+  await act(async () => fireEvent.click(screen.getByRole("link", { name: "Home" })));
+
+  const display = within(screen.getByRole("region", { name: "Speaking display" }));
+  expect(display.getByText("Keyboard")).toBeVisible();
+  expect(display.getByText("h")).toBeVisible();
+  await act(async () => fireEvent.click(homeButton("Repeat last")));
+  expect(speech.spoken).toEqual(["Please adjust my pillow.", "h", "h"]);
+  expect(await selectedResponses.topRelevant("", 10)).toEqual(
+    expect.arrayContaining([expect.objectContaining({ text: "h", count: 1 })]),
+  );
+});
+
 it("updates pinned order from the repo and cancels a dwell when a phrase changes", async () => {
   vi.useFakeTimers();
   const { phrases, selection, speech } = await renderScreen("/");
@@ -264,7 +284,8 @@ it("uses Q1 for an unpinned personal request and speaks it only after confirmati
   );
   dwell("Letters");
   await act(async () => {});
-  for (const label of ["O–T", "O–Q", "Q", "Numbers", "0–2", "1"]) dwell(label);
+  for (const label of ["More options", "O–T", "O–Q", "Q", "Numbers", "0–2", "1"])
+    dwell(label);
   expect(screen.getByRole("region", { name: "Composition" })).toHaveTextContent(
     /^q1$/,
   );

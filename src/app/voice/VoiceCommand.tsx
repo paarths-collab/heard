@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   localSpeechStatus,
@@ -15,9 +15,14 @@ type State =
   | { kind: "checking" }
   | { kind: "listening"; heard: string }
   | { kind: "done"; message: string; ok: boolean }
-  | { kind: "setup"; message: string };
+  | { kind: "setup"; message: string; canPrepare: boolean };
 
 const FEEDBACK_MS = 4000;
+
+type VoiceRequest = {
+  listener?: Recognition;
+  resume?: () => void;
+};
 
 /**
  * Push-to-talk page navigation for helpers: "open settings", "change privacy".
@@ -28,98 +33,133 @@ export function VoiceCommand() {
   const navigate = useNavigate();
   const services = useServices();
   const [state, setState] = useState<State>({ kind: "idle" });
-  const recognition = useRef<Recognition | null>(null);
+  const request = useRef<VoiceRequest | null>(null);
 
   useEffect(() => {
     if (state.kind !== "done" && state.kind !== "setup") return;
     const timer = setTimeout(() => setState({ kind: "idle" }), state.kind === "setup" ? FEEDBACK_MS * 2 : FEEDBACK_MS);
     return () => clearTimeout(timer);
   }, [state]);
-  useEffect(() => () => recognition.current?.abort(), []);
+  useLayoutEffect(() => () => {
+    const active = request.current;
+    request.current = null;
+    active?.listener?.abort();
+    active?.resume?.();
+  }, []);
 
   async function start() {
-    if (state.kind === "listening") {
-      recognition.current?.stop();
+    if (request.current) {
+      request.current.listener?.stop();
       return;
     }
+    const command: VoiceRequest = {};
+    request.current = command;
     const conversation = listeningSessionFor(services);
     const ctor = recognitionConstructor();
     setState({ kind: "checking" });
     const status = await localSpeechStatus(ctor);
+    if (request.current !== command) return;
     if (!ctor || status === "unsupported") {
-      setState({ kind: "setup", message: "This browser can't recognise speech on the device. Use the menu instead." });
+      request.current = null;
+      setState({ kind: "setup", canPrepare: false, message: "This browser can't recognise speech on the device. Use the menu instead. Voice navigation never sends audio to the cloud." });
       return;
     }
     if (status !== "available") {
+      request.current = null;
       setState({
         kind: "setup",
-        message: "Voice commands run on this device. Set up on-device speech once in Settings, Microphone.",
+        canPrepare: status !== "unavailable",
+        message: status === "downloadable"
+          ? "Voice commands run on this device. Download English speech once in Microphone setup."
+          : status === "downloading"
+            ? "English speech is downloading. Open Microphone setup to check when it is ready."
+            : status === "unavailable"
+              ? "On-device English speech is unavailable in this browser. Use the menu instead. Cloud audio does not enable voice navigation."
+              : "Could not check on-device speech. Open Microphone setup to check again. No microphone was started.",
       });
       return;
     }
-    // Only an automatic session that is capturing would hear the command as a
-    // family question; pause just that. A one-question (manual) capture, or the
-    // microphone-off writing state, keeps its mode, question and deadline.
-    const before = conversation.getState();
-    const wasListening = conversation.active && before.mode === "auto" && before.status !== "writing";
-    if (wasListening) conversation.stop();
-    const listener = new ctor();
+    // Pause capture while retaining the question, mode and original deadline.
+    let listener: Recognition;
+    try {
+      listener = new ctor();
+    } catch {
+      request.current = null;
+      setState({ kind: "done", ok: false, message: "Could not start listening. Try again." });
+      return;
+    }
+    if (conversation.active && conversation.getState().status !== "writing")
+      command.resume = conversation.pauseForCommand();
     listener.lang = "en-US";
     listener.processLocally = true;
     listener.continuous = false;
     listener.interimResults = true;
-    let heard = "";
+    let confirmed = "";
     let failed = "";
     listener.onresult = ({ results }) => {
-      heard = Array.from({ length: results.length }, (_, i) => results[i]![0].transcript).join(" ").trim();
+      if (request.current !== command) return;
+      const parts = Array.from({ length: results.length }, (_, i) => results[i]!);
+      const heard = parts.map((part) => part[0].transcript).join(" ").trim();
+      confirmed = parts.filter((part) => part.isFinal).map((part) => part[0].transcript).join(" ").trim();
       setState({ kind: "listening", heard });
     };
     listener.onerror = ({ error }) => {
-      if (error !== "no-speech" && error !== "aborted") failed = error;
+      failed = error;
     };
     listener.onend = () => {
-      recognition.current = null;
-      const target = matchVoiceCommand(heard);
-      // Resume the paused conversation unless the command was to stop or restart it.
-      if (wasListening && target?.to !== "stop-listening" && target?.to !== "start-listening")
-        void conversation.start("auto");
+      if (request.current !== command) return;
+      request.current = null;
+      const target = failed ? null : matchVoiceCommand(confirmed);
+      if (target?.to === "stop-listening") {
+        conversation.stop();
+        setState({ kind: "done", ok: true, message: `Heard “${confirmed}”. Listening is off.` });
+        return;
+      }
+      command.resume?.();
       if (failed === "not-allowed") {
         setState({ kind: "done", ok: false, message: "Allow the microphone to use voice commands." });
+        return;
+      }
+      if (failed && failed !== "no-speech" && failed !== "aborted") {
+        setState({
+          kind: "done", ok: false,
+          message: failed === "audio-capture"
+            ? "The microphone is unavailable or busy. Check it in Microphone setup and try again."
+            : failed === "language-not-supported"
+              ? "On-device English speech is not ready. Open Microphone setup to check the language download."
+              : "On-device voice recognition failed. Try again or use the menu. No cloud recognition was used.",
+        });
         return;
       }
       if (!target) {
         setState({
           kind: "done",
           ok: false,
-          message: heard
-            ? `Heard “${heard}”, but that's not a command I know. Try: ${VOICE_EXAMPLES.join(", ")}.`
+          message: confirmed
+            ? `Heard “${confirmed}”, but that's not a command I know. Try: ${VOICE_EXAMPLES.join(", ")}.`
             : `Didn't hear anything. Try: ${VOICE_EXAMPLES.join(", ")}.`,
         });
-        return;
-      }
-      if (target.to === "stop-listening") {
-        conversation.stop();
-        setState({ kind: "done", ok: true, message: `Heard “${heard}”. Listening is off.` });
         return;
       }
       if (target.to === "start-listening") {
         // A fresh, explicit spoken request: open the conversation and start capture.
         navigate("/?panel=conversation");
-        if (!conversation.active) void conversation.start("auto");
-        setState({ kind: "done", ok: true, message: `Heard “${heard}”. Listening for your family.` });
+        if (conversation.getState().status === "writing") void conversation.toggle();
+        else if (!conversation.active) void conversation.start("auto");
+        setState({ kind: "done", ok: true, message: `Heard “${confirmed}”. Starting the conversation.` });
         return;
       }
-      setState({ kind: "done", ok: true, message: `Heard “${heard}”. Opening ${target.label}.` });
+      setState({ kind: "done", ok: true, message: `Heard “${confirmed}”. Opening ${target.label}.` });
       if (target.to === "back") navigate(-1);
       else navigate(target.to);
     };
-    recognition.current = listener;
+    command.listener = listener;
     setState({ kind: "listening", heard: "" });
     try {
       listener.start();
     } catch {
-      recognition.current = null;
-      if (wasListening) void conversation.start("auto");
+      request.current = null;
+      command.resume?.();
       setState({ kind: "done", ok: false, message: "Could not start listening. Try again." });
     }
   }
@@ -142,8 +182,9 @@ export function VoiceCommand() {
         className={styles.button}
         data-listening={listening}
         aria-pressed={listening}
+        disabled={state.kind === "checking"}
         aria-label={listening ? "Stop voice command" : "Voice command"}
-        title="Say where to go, for example “open settings”"
+        title="Helper voice navigation, on-device only. Say “open settings”."
         onClick={() => void start()}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -153,9 +194,9 @@ export function VoiceCommand() {
       </button>
       <p className={styles.feedback} role="status" aria-live="polite" data-visible={!!message} data-ok={state.kind === "done" ? state.ok : undefined}>
         {message}
-        {state.kind === "setup" && state.message.includes("Microphone") && (
-          <button type="button" className={styles.link} onClick={() => navigate("/settings?section=Microphone")}>
-            Open Microphone settings
+        {state.kind === "setup" && state.canPrepare && (
+          <button type="button" className={styles.link} onClick={() => navigate("/?panel=microphone-setup")}>
+            Open Microphone setup
           </button>
         )}
       </p>

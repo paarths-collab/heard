@@ -14,7 +14,7 @@ interface FakeRecognition {
 }
 let last: FakeRecognition | null = null;
 
-function installRecognizer(status: string) {
+function installRecognizer(status: string | Promise<string>) {
   class Recognizer {
     lang = "";
     continuous = false;
@@ -71,9 +71,35 @@ it("asks for one-time on-device setup instead of sending audio anywhere", async 
   await renderScreen("/");
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Voice command" })));
   expect(last).toBeNull();
-  expect(screen.getByText(/Set up on-device speech once/)).toBeVisible();
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Open Microphone settings" })));
-  expect(await screen.findByRole("heading", { name: /Microphone/ }, { timeout: 5000 })).toBeVisible();
+  expect(screen.getByText(/Download English speech once/)).toBeVisible();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Open Microphone setup" })));
+  expect(await screen.findByRole("button", { name: "Download English speech" }, { timeout: 5000 })).toBeVisible();
+  expect(last).toBeNull();
+});
+
+it.each([
+  ["unavailable", /On-device English speech is unavailable/, false],
+  ["downloading", /English speech is downloading/, true],
+  ["error", /Could not check on-device speech/, true],
+])("explains %s local speech without starting capture", async (status, message, canPrepare) => {
+  installRecognizer(status as string);
+  await renderScreen("/");
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Voice command" })));
+  expect(screen.getByText(message as RegExp)).toBeVisible();
+  expect(!!screen.queryByRole("button", { name: "Open Microphone setup" })).toBe(canPrepare);
+  expect(last).toBeNull();
+});
+
+it("reports microphone capture failure rather than claiming no speech was heard", async () => {
+  installRecognizer("available");
+  await renderScreen("/");
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Voice command" })));
+  act(() => {
+    last!.onerror!({ error: "audio-capture" });
+    last!.onend!();
+  });
+  expect(screen.getByText(/microphone is unavailable or busy/)).toBeVisible();
+  expect(screen.queryByText(/Didn't hear anything/)).toBeNull();
 });
 
 it("opens the conversation, which lives on Home, when asked in plain words", async () => {
@@ -96,8 +122,33 @@ it("starts and stops listening by voice", async () => {
   vi.spyOn(ListeningSession.prototype, "active", "get").mockReturnValue(true);
   const stop = vi.spyOn(ListeningSession.prototype, "stop");
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Voice command" })));
-  expect(stop).toHaveBeenCalled(); // paused while the command is heard
+  expect(stop).not.toHaveBeenCalled(); // pause retains the current question
   say("stop listening");
+  expect(stop).toHaveBeenCalledOnce();
   expect(screen.getByText(/Listening is off/)).toBeVisible();
   expect(start).toHaveBeenCalledTimes(1); // not resumed after "stop listening"
+});
+
+it("does not start voice capture after unmount during a readiness check", async () => {
+  let available!: (status: string) => void;
+  installRecognizer(new Promise((resolve) => { available = resolve; }));
+  const { view } = await renderScreen("/");
+  fireEvent.click(screen.getByRole("button", { name: "Voice command" }));
+  expect(screen.getByRole("button", { name: "Voice command" })).toBeDisabled();
+  view.unmount();
+  await act(async () => available("available"));
+  expect(last).toBeNull();
+});
+
+it("does not start a conversation from an interim voice result", async () => {
+  installRecognizer("available");
+  await renderScreen("/");
+  const start = vi.spyOn(ListeningSession.prototype, "start").mockResolvedValue();
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Voice command" })));
+  act(() => last!.onresult!({
+    results: { length: 1, 0: { isFinal: false, 0: { transcript: "Start conversation" } } },
+  }));
+  act(() => last!.onend!());
+  expect(start).not.toHaveBeenCalled();
+  expect(screen.getByText(/Didn't hear anything/)).toBeVisible();
 });

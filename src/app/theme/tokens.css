@@ -118,5 +118,8 @@ h1 {
   color: var(--color-text);
 }
 @media (max-width: 38rem) { main { padding: var(--space-2); } }
+@media (max-width: 560px) {
+  :root { --nav-height: 108px; }
+}
 @media (prefers-contrast: more) { :root { --color-rule: #53665b; } }
 @media (forced-colors: active) { :where(button, input, select, textarea) { border-color: ButtonText; } }

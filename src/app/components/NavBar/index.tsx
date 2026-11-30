@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { useInputMethod } from "../../layout/useInputMethod";
 import { VoiceCommand } from "../../voice/VoiceCommand";
 import styles from "./navBar.module.css";
@@ -24,12 +24,12 @@ const more = [
  */
 export function NavBar() {
   const method = useInputMethod();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const menu = useRef<HTMLDetailsElement>(null);
   // Close the More menu after navigating.
   useEffect(() => {
     if (menu.current) menu.current.open = false;
-  }, [pathname]);
+  }, [pathname, search]);
   if (method !== "pointer") return null;
   const inMore = more.some((item) => pathname.startsWith(item.to));
   return (
@@ -46,24 +46,29 @@ export function NavBar() {
             </NavLink>
           </li>
         ))}
-        <li>
-          <details ref={menu} className={styles.more}>
-            <summary className={styles.link} data-active={inMore} aria-label="More pages">
-              More
-            </summary>
-            <ul className={styles.menu}>
-              {more.map((item) => (
-                <li key={item.to}>
-                  <NavLink to={item.to} className={styles.menuLink}>
-                    {item.label}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </details>
-        </li>
       </ul>
-      <VoiceCommand />
+      <div className={styles.tools}>
+        <details ref={menu} className={styles.more}>
+          <summary className={styles.link} data-active={inMore} aria-label="More pages">
+            More
+          </summary>
+          <ul className={styles.menu}>
+            <li>
+              <Link to="/?panel=welcome" className={styles.menuLink}>
+                Demo &amp; how it works
+              </Link>
+            </li>
+            {more.map((item) => (
+              <li key={item.to}>
+                <NavLink to={item.to} className={styles.menuLink}>
+                  {item.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </details>
+        <VoiceCommand />
+      </div>
     </nav>
   );
 }

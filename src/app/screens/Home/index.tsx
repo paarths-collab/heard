@@ -23,7 +23,7 @@ import {
 import { HelperControls } from "../Settings/Panel";
 import { usePhrasePictures } from "../../components/usePhrasePictures";
 import { useHelpAlert } from "../../layout/useHelpAlert";
-import { isHelpPhrase } from "../../../contracts";
+import { isHelpPhrase, type Utterance } from "../../../contracts";
 import styles from "../../layout/communication.module.css";
 
 type Panel =
@@ -58,15 +58,29 @@ function markWelcomed() {
   }
 }
 /** Home sections that can be opened directly: `/?panel=conversation`. */
-export const LINKABLE_PANELS = ["essentials", "sections", "tools", "speech", "conversation", "recording", "replies", "rest"] as const;
+export const LINKABLE_PANELS = [
+  "essentials",
+  "sections",
+  "tools",
+  "speech",
+  "conversation",
+  "recording",
+  "replies",
+  "rest",
+  "welcome",
+  "about",
+  "microphone-setup",
+] as const;
 type LinkablePanel = (typeof LINKABLE_PANELS)[number];
 const isLinkable = (value: string | null): value is LinkablePanel =>
   !!value && (LINKABLE_PANELS as readonly string[]).includes(value);
 
 /** The demo question: replies appear at once, from memory, quick answers and AI. */
 export const DEMO_QUESTION = "Would you like some tea?";
+// Mark the example by identity so a live question with the same wording stays live.
+const demoQuestions = new WeakSet<Utterance>();
 
-/** Spoken follow-ups after "I need help". Said aloud only; never stored or sent. */
+/** Spoken follow-ups after "I need help", kept out of alerts and learned history. */
 export const helpDetails = [
   "I'm in pain.",
   "I can't breathe well.",
@@ -96,6 +110,7 @@ export default function Home() {
   const [panel, setPanel] = useState<Panel>(
     question ? "replies" : firstVisit() ? "welcome" : "essentials",
   );
+  const showingDemo = panel === "replies" && !!question && demoQuestions.has(question);
   const finishWelcome = (next: Panel) => {
     markWelcomed();
     setPanel(next);
@@ -105,17 +120,22 @@ export default function Home() {
   // or a fresh, explicit voice command.
   const [params, setParams] = useSearchParams();
   const linked = params.get("panel");
+  const [microphoneSetup, setMicrophoneSetup] = useState(false);
   const [openedLink, setOpenedLink] = useState<string | null>(null);
   if (isLinkable(linked) && openedLink !== linked) {
     setOpenedLink(linked);
-    setPanel(linked);
+    setMicrophoneSetup(linked === "microphone-setup");
+    setPanel(linked === "microphone-setup" ? "conversation" : linked);
   } else if (!linked && openedLink) setOpenedLink(null);
   useEffect(() => {
     if (!linked) return;
     if (isLinkable(linked)) markWelcomed();
+    if (linked === "microphone-setup") {
+      listening.stop();
+      playback.stop();
+    }
     setParams({}, { replace: true });
-  }, [linked, setParams]);
-  const [microphoneSetup, setMicrophoneSetup] = useState(false);
+  }, [linked, listening, playback, setParams]);
   const resting = panel === "rest" || panel === "wake";
   // A new question opens its choices only after an in-progress selection ends,
   // and never interrupts rest: the person chooses when to wake.
@@ -168,16 +188,31 @@ export default function Home() {
       visibleKeys(letterGroups.join("")) + " · " + visibleKeys("0123456789"),
     onActivate: write,
   };
+  const microphoneActive = listening.active && listeningState.status !== "writing";
   const microphone: Choice = {
     id: "listening",
-    label:
-      listening.active && listeningState.status !== "writing"
-        ? "Stop listening"
-        : "Start conversation",
-    detail: listening.active
+    label: microphoneActive ? "Stop listening" : "Start conversation",
+    detail: microphoneActive
       ? "Turn microphone off"
-      : "Family speaks; you choose a reply",
+      : "Use the microphone for a live question",
     onActivate: () => void listening.toggle(),
+  };
+  const demoChoice: Choice = {
+    id: "demo",
+    label: "Try a demo conversation",
+    detail: microphoneActive
+      ? "Stop listening to try the demo"
+      : "Sample question · microphone off",
+    disabled: microphoneActive,
+    onActivate: () => {
+      if (listening.active && listening.getState().status !== "writing") return;
+      if (listening.active) listening.stop();
+      else services.conversation.clear();
+      services.conversation.addUtterance(DEMO_QUESTION, true);
+      const example = services.conversation.getState().lastQuestion;
+      if (example) demoQuestions.add(example);
+      finishWelcome("replies");
+    },
   };
   const record: Choice = {
     id: "record-next",
@@ -211,7 +246,7 @@ export default function Home() {
   const more: Choice = {
     id: "more",
     label: "More",
-    detail: "Keyboard · Conversation · Controls",
+    detail: "Keyboard · Conversation · Demo",
     onActivate: () => setPanel("sections"),
   };
   const cancelHelp: Choice = {
@@ -268,7 +303,7 @@ export default function Home() {
           label="Choose a section"
           method={method}
           back={home}
-          choices={[...cards.slice(3), keyboard, conversationChoice, tools]}
+          choices={[...cards.slice(3), keyboard, conversationChoice, tools, demoChoice]}
         />
       );
       break;
@@ -344,18 +379,10 @@ export default function Home() {
             {
               id: "start",
               label: "Start talking now",
-              detail: "Tap or hold a phrase to say it",
+              detail: "Open your communication board",
               onActivate: () => finishWelcome("essentials"),
             },
-            {
-              id: "demo",
-              label: "Try a demo conversation",
-              detail: `"${DEMO_QUESTION}"`,
-              onActivate: () => {
-                finishWelcome("replies");
-                services.conversation.addUtterance(DEMO_QUESTION, true);
-              },
-            },
+            demoChoice,
             {
               id: "setup",
               label: "Set up for a person",
@@ -373,8 +400,9 @@ export default function Home() {
           ]}
         >
           <p className={styles.welcome}>
-            Heard speaks for you, but only what you choose. Pick one to begin; you can change anything
-            later in Settings.
+            <strong>Your words, your choice, your voice.</strong><br />
+            Heard helps people who can’t speak. A family member asks a question,
+            Heard shows reply choices, and the person picks what their device says aloud.
           </p>
         </TileSection>
       );
@@ -388,15 +416,18 @@ export default function Home() {
           method={method}
           back={back("welcome")}
           choices={[
+            demoChoice,
             { id: "about-start", label: "Start talking now", onActivate: () => finishWelcome("essentials") },
           ]}
         >
-          <ul className={styles.welcome}>
-            <li>Choose a saved phrase, spell with the keyboard, or answer a question with suggested replies.</li>
-            <li>Nothing is said until you choose it.</li>
-            <li>Replies are made on this device when it can; the cloud is used only with your permission.</li>
-            <li>Choose with a mouse or touch, your head, your eyes or a switch: Settings, Access.</li>
-          </ul>
+          <ol className={styles.welcome}>
+            <li>Select Start conversation, then have a family member ask a question.</li>
+            <li>Heard shows short reply choices.</li>
+            <li>Choose with a pointer, touch, head movement, gaze, or a switch.</li>
+          </ol>
+          <p className={styles.welcome}>
+            Nothing is said until you choose it. The demo uses a sample question with the microphone off.
+          </p>
         </TileSection>
       );
       break;
@@ -408,7 +439,7 @@ export default function Home() {
           ...helpDetails.map((text) => ({
             id: "help-" + text,
             label: text,
-            onActivate: () => playback.select(text),
+            onActivate: () => playback.sayHelpDetail(text),
           })),
           home,
         ],
@@ -494,6 +525,7 @@ export default function Home() {
       content = (
         <RepliesSlot
           method={method}
+          demo={showingDemo}
           back={back("conversation", "Conversation")}
         />
       );
@@ -503,7 +535,7 @@ export default function Home() {
     <HelperControls pointer={method === "pointer"}>
       <AppLayout
         method={method}
-        title={microphoneSetup ? "Microphone setup" : "Home"}
+        title={microphoneSetup ? "Microphone setup" : showingDemo ? "Demo conversation" : "Home"}
         board
         dashboard={wide && method === "pointer" && panel === "essentials" && !microphoneSetup}
         frame
@@ -521,9 +553,8 @@ export default function Home() {
         )}
         {wide && method === "pointer" && panel === "essentials" && !microphoneSetup &&
           <TileSection id="quick-actions" label="Communicate" method={method} choices={[
-            conversationChoice,keyboard,
+            conversationChoice,demoChoice,keyboard,
             {id:"library",label:"Phrase Library",detail:"Your saved words and pictures",onActivate:()=>navigate("/phrases")},
-            {id:"settings",label:"Settings",detail:"Device and family setup",onActivate:()=>navigate("/settings")},
           ]} />}
 
       </AppLayout>

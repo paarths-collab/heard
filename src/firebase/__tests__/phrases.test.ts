@@ -182,7 +182,7 @@ describe("Firestore phrase writes", () => {
       callback(auth.currentUser);
       return stopAuth;
     });
-    sdk.onSnapshot.mockImplementation((_q, callback) => {
+    sdk.onSnapshot.mockImplementation((_q, _options, callback) => {
       callback({ docs: [sdk.snapshot("q1")], metadata: { fromCache: true } });
       return stopSnapshot;
     });
@@ -194,5 +194,82 @@ describe("Firestore phrase writes", () => {
     stop();
     expect(stopAuth).toHaveBeenCalledOnce();
     expect(stopSnapshot).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Offline phrase subscriptions", () => {
+  function watch(repository: FirestorePhraseRepo) {
+    watchAuth.mockImplementation((_auth, callback) => {
+      callback(auth.currentUser);
+      return vi.fn();
+    });
+    sdk.onSnapshot.mockReset().mockReturnValue(vi.fn());
+    const listener = vi.fn();
+    const error = vi.fn();
+    const stop = repository.subscribe(listener, error);
+    const [, , snapshot, fail] = sdk.onSnapshot.mock.lastCall!;
+    return { listener, error, stop, snapshot, fail };
+  }
+
+  function empty(fromCache: boolean) {
+    return {
+      empty: true,
+      docs: [],
+      metadata: { fromCache },
+      docChanges: () => [],
+    };
+  }
+
+  it("keeps the built-in board until the server confirms an empty profile", () => {
+    const { listener, snapshot, stop } = watch(repo);
+    snapshot(empty(true));
+    expect(listener).toHaveBeenLastCalledWith(
+      expect.arrayContaining([expect.objectContaining({ text: "I need help." })]),
+    );
+    const calls = listener.mock.calls.length;
+    snapshot(empty(true));
+    expect(listener).toHaveBeenCalledTimes(calls);
+    snapshot(empty(false));
+    expect(listener).toHaveBeenLastCalledWith([]);
+    snapshot(empty(true));
+    expect(listener).toHaveBeenCalledTimes(calls + 1);
+    stop();
+  });
+
+  it("preserves the approved list, including its shortcut, through an offline transition", async () => {
+    const phrase = await repo.create({ ...input, code: "q1" });
+    const { listener, snapshot, fail, error, stop } = watch(repo);
+    const saved = {
+      docs: [sdk.snapshot("q1")],
+      empty: false,
+      docChanges: () => [],
+    };
+    snapshot({ ...saved, metadata: { fromCache: false } });
+    const calls = listener.mock.calls.length;
+    snapshot({ ...saved, metadata: { fromCache: true } });
+    const cause = new Error("Cannot load phrases");
+    fail(cause);
+    expect(error).toHaveBeenCalledWith(cause);
+    expect(listener).toHaveBeenCalledTimes(calls);
+    expect(listener).toHaveBeenLastCalledWith([phrase]);
+    stop();
+  });
+
+  it("provides an owner fallback on initial sync failure and keeps the caregiver editor scoped", () => {
+    const cause = new Error("Cannot load phrases");
+    const owner = watch(repo);
+    owner.fail(cause);
+    expect(owner.listener).toHaveBeenLastCalledWith(
+      expect.arrayContaining([expect.objectContaining({ text: "I need help." })]),
+    );
+    expect(owner.error).toHaveBeenCalledWith(cause);
+    owner.stop();
+
+    const paired = watch(new FirestorePhraseRepo({} as Firestore, auth as Auth, "paired"));
+    paired.snapshot(empty(true));
+    paired.fail(cause);
+    expect(paired.listener.mock.calls).toEqual([[[]], [[]]]);
+    expect(paired.error).toHaveBeenCalledWith(cause);
+    paired.stop();
   });
 });

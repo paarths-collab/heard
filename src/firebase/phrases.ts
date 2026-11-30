@@ -99,26 +99,52 @@ export class FirestorePhraseRepo implements PhraseRepo {
     onError?: (error: Error) => void,
   ) {
     let stop: (() => void) | undefined;
+    const defaults = () => new InMemoryPhraseRepo(essentialPhrases).list();
     const stopAuth = onAuthStateChanged(
       this.auth,
       (user) => {
+        if ((this.auth.currentUser?.uid ?? null) !== (user?.uid ?? null)) return;
         stop?.();
+        stop = undefined;
         if (!user) {
-          listener(
-            this.profileId
-              ? []
-              : new InMemoryPhraseRepo(essentialPhrases).list(),
-          );
+          listener(this.profileId ? [] : defaults());
           return;
         }
         listener([]);
+        let receivedProfileList = false;
+        let showingDefaults = false;
+        const current = () => this.auth.currentUser?.uid === user.uid;
+        const showFallback = () => {
+          if (this.profileId || receivedProfileList || showingDefaults) return;
+          showingDefaults = true;
+          listener(defaults());
+        };
         stop = onSnapshot(
           query(this.phrases(user.uid), orderBy("displayOrder")),
+          { includeMetadataChanges: true },
           (snapshot) => {
-            if (this.auth.currentUser?.uid === user.uid)
+            if (!current()) return;
+            // An empty offline cache is not an empty profile. Keep the built-in
+            // board usable until there is a saved list or a server answer.
+            if (
+              !this.profileId &&
+              !receivedProfileList &&
+              snapshot.empty &&
+              snapshot.metadata.fromCache
+            ) {
+              showFallback();
+              return;
+            }
+            if (!receivedProfileList || snapshot.docChanges().length) {
+              receivedProfileList = true;
               listener(snapshot.docs.map(readPhrase));
+            }
           },
-          onError,
+          (error) => {
+            if (!current()) return;
+            showFallback();
+            onError?.(error);
+          },
         );
       },
       onError,

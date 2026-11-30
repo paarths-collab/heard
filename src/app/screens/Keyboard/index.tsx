@@ -19,6 +19,9 @@ import { ListeningSlot } from "../../layout/ListeningSlot";
 import styles from "./keyboard.module.css";
 import { textPages } from "../../components/PagedText";
 import { FrameContext } from "../../layout/FrameContext";
+import { useWideFrame } from "../../layout/useWideFrame";
+import { usePhrasePlayback } from "../../layout/phrasePlayback";
+import { HelperControls } from "../Settings/Panel";
 
 type RowName = "Predictions" | "Letters" | "Editing" | "Actions";
 type Panel =
@@ -37,6 +40,7 @@ function range(chars: string) {
 
 export default function Keyboard() {
   const prefs = useKeyboardPreferences();
+  const wide = useWideFrame();
   const services = useServices();
   const { state } = useListening(services);
   const subscribe = useCallback((notify: () => void) => services.conversation.subscribe(notify), [services]);
@@ -44,31 +48,37 @@ export default function Keyboard() {
   const [params] = useSearchParams();
   const entry = params.get("keys") ?? "";
   return (
-    <FrameContext.Provider value={true}>
-      <div className={styles.keyboard} data-frame="true">
-        <h1>Keyboard</h1>
-        {state.status === "writing" && <ListeningSlot />}
-        {prefs && (
-          <Keys
-            entry={entry}
-            question={
-              params.get("reply") === "words"
-                ? (conversation.lastQuestion?.text ?? state.latestQuestion ?? "")
-                : ""
-            }
-            policy={prefs.privacyMode + "/" + prefs.consent.cloudText}
-            key={
-              prefs.inputMethod +
-              prefs.fourTargetLayout[prefs.inputMethod] +
-              entry
-            }
-            method={prefs.inputMethod}
-            compact={true}
-            learn={prefs.historyEnabled}
-          />
-        )}
-      </div>
-    </FrameContext.Provider>
+    <HelperControls pointer={prefs?.inputMethod === "pointer"}>
+      <FrameContext.Provider value={true}>
+        <div className={styles.keyboard} data-frame="true">
+          <h1>Keyboard</h1>
+          {state.status === "writing" && <ListeningSlot />}
+          {prefs && (
+            <Keys
+              entry={entry}
+              question={
+                params.get("reply") === "words"
+                  ? (conversation.lastQuestion?.text ?? state.latestQuestion ?? "")
+                  : ""
+              }
+              policy={prefs.privacyMode + "/" + prefs.consent.cloudText}
+              key={
+                prefs.inputMethod +
+                prefs.fourTargetLayout[prefs.inputMethod] +
+                entry
+              }
+              method={prefs.inputMethod}
+              compact={
+                !wide ||
+                prefs.inputMethod === "gaze" ||
+                prefs.fourTargetLayout[prefs.inputMethod]
+              }
+              learn={prefs.historyEnabled}
+            />
+          )}
+        </div>
+      </FrameContext.Provider>
+    </HelperControls>
   );
 }
 
@@ -89,6 +99,7 @@ function Keys({
 }) {
   const services = useServices();
   const navigate = useNavigate();
+  const playback = usePhrasePlayback();
   const session = keyboardSession(services);
   const { text, status, speaking, historyRevision } = useSyncExternalStore(
     session.subscribe,
@@ -203,7 +214,7 @@ function Keys({
       key(
         "Speak",
         () => {
-          void session.speak(services, learn, question || undefined);
+          void session.speak(services, playback.speakTyped, learn, question || undefined);
         },
         !text.trim() || speaking,
       ),
@@ -239,6 +250,7 @@ function Keys({
         label={label}
         tiles={tiles}
         method={method}
+        expanded={panel.kind === "group" && !compact}
         panel={single}
         count={() => {
           session.selections++;
@@ -433,7 +445,7 @@ function Keys({
       case "row": {
         const tiles = [...rows[panel.row]];
         if (panel.row === "Editing") tiles[2] = back;
-        if (panel.row === "Actions") tiles.push(back);
+        if (panel.row === "Actions" || panel.row === "Letters") tiles.push(back);
         if (panel.row === "Predictions") {
           // A full prediction row still needs an escape without accepting a sentence.
           tiles[3] = tiles[3]!.disabled
@@ -463,7 +475,12 @@ function Keys({
         return section(
           "numbers",
           "Numbers",
-          digitGroups.map((chars) => groupKey(chars, () => characters(chars))),
+          [
+            ...digitGroups.map((chars) =>
+              groupKey(chars, () => characters(chars)),
+            ),
+            back,
+          ],
           true,
         );
       case "characters": {

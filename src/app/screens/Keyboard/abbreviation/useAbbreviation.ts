@@ -2,11 +2,12 @@ import { useLayoutEffect, useRef, useState } from "react";
 import {
   AIError,
   type Phrase,
-  type SelectedResponse,
   type Suggestion,
 } from "../../../../contracts";
 import { useServices } from "../../../services/ServicesProvider";
 import { abbreviationContext } from "./context";
+
+const PREDICTION_DEADLINE_MS = 30_000;
 
 type RequestState = {
   text: string;
@@ -31,36 +32,41 @@ function failureMessage(error: unknown) {
   return "Prediction failed. Try again.";
 }
 
-export function useAbbreviation(
-  text: string,
-  phrases: Phrase[],
-  history: SelectedResponse[],
-) {
+export function useAbbreviation(text: string, phrases: Phrase[]) {
   const { ai, conversation } = useServices();
   const eligible = /^[a-z]{2,}$/i.test(text);
   const [state, setState] = useState<RequestState | null>(null);
   if (state && state.text !== text) setState(null);
 
-  const inputs = useRef({ phrases, history });
+  const approvedPhrases = useRef(phrases);
   useLayoutEffect(() => {
-    inputs.current = { phrases, history };
-  }, [phrases, history]);
+    approvedPhrases.current = phrases;
+  }, [phrases]);
   const run = useRef<(() => void) | undefined>(undefined);
   useLayoutEffect(() => {
     if (!eligible) return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    let pending = false;
+    let active: { controller: AbortController; deadline: ReturnType<typeof setTimeout> } | undefined;
     async function predict() {
-      if (pending || signal.aborted) return;
+      if (active) return;
       clearTimeout(timer);
-      pending = true;
-      setState({ text, pending, suggestions: [], message: "Predicting…" });
+      const controller = new AbortController();
+      const { signal } = controller;
+      const deadline = setTimeout(() => {
+        controller.abort();
+        active = undefined;
+        setState({
+          text,
+          pending: false,
+          suggestions: [],
+          message: "Prediction took too long. Select Predict to try again.",
+        });
+      }, PREDICTION_DEADLINE_MS);
+      active = { controller, deadline };
+      setState({ text, pending: true, suggestions: [], message: "Predicting…" });
       try {
         const ctx = abbreviationContext(
           conversation.getState(),
-          inputs.current.phrases,
-          inputs.current.history,
+          approvedPhrases.current,
         );
         const result = await ai.expandAbbreviation(text, ctx, signal);
         if (signal.aborted) return;
@@ -82,14 +88,16 @@ export function useAbbreviation(
             message: failureMessage(error),
           });
       } finally {
-        pending = false;
+        clearTimeout(deadline);
+        if (active?.controller === controller) active = undefined;
       }
     }
     const timer = setTimeout(predict, 800);
     run.current = predict;
     return () => {
       clearTimeout(timer);
-      controller.abort();
+      clearTimeout(active?.deadline);
+      active?.controller.abort();
       run.current = undefined;
     };
   }, [text, eligible, ai, conversation]);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import type { InputMethod, Phrase, PhraseCategory } from "../../../contracts";
 import { StatePanel } from "../../components/StatePanel";
@@ -9,6 +9,7 @@ import { usePhrases } from "../../components/usePhrases";
 import { AppLayout } from "../../layout/AppLayout";
 import { usePhrasePlayback } from "../../layout/phrasePlayback";
 import { useInputMethod } from "../../layout/useInputMethod";
+import { HelperControls } from "../Settings/Panel";
 
 const categories: Record<PhraseCategory, string> = {
   essentials: "Essentials",
@@ -120,28 +121,30 @@ export default function PhraseLibrary() {
     label: "Categories",
     onActivate: () => setActive(null),
   };
-  if (!method)
+  function screen(content: ReactNode) {
     return (
-      <AppLayout method={null} title="Phrase Library" frame>
-        <p role="status">Opening phrases…</p>
-      </AppLayout>
-    );
-  if (method && error && !phrases.length) {
-    return (
-      <AppLayout method={method} title="Phrase Library" frame>
-        <TileSection
-          id="library-error"
-          label="Saved phrases"
-          method={method}
-          choices={[{ id: "retry", label: "Retry", onActivate: retry }, home]}
-        >
-          <p role="status">Could not load saved phrases.</p>
-        </TileSection>
-      </AppLayout>
+      <HelperControls pointer={method === "pointer"}>
+        <AppLayout method={method} title="Phrase Library" frame>
+          {content}
+        </AppLayout>
+      </HelperControls>
     );
   }
-  return (
-    <AppLayout method={method} title="Phrase Library" frame>
+  if (!method) return screen(<p role="status">Opening phrases…</p>);
+  if (method && error && !phrases.length) {
+    return screen(
+      <TileSection
+        id="library-error"
+        label="Saved phrases"
+        method={method}
+        choices={[{ id: "retry", label: "Retry", onActivate: retry }, home]}
+      >
+        <p role="status">Could not load saved phrases.</p>
+      </TileSection>,
+    );
+  }
+  return screen(
+    <>
       {error && <p role="status">Phrase updates are unavailable.</p>}
       {compact && !active && (
         <TileSection
@@ -181,6 +184,6 @@ export default function PhraseLibrary() {
           }
         />
       )}
-    </AppLayout>
+    </>,
   );
 }

@@ -2,7 +2,6 @@ import type {
   AbbreviationContext,
   ConversationState,
   Phrase,
-  SelectedResponse,
 } from "../../../../contracts";
 import {
   normalize,
@@ -12,7 +11,6 @@ import {
 export function abbreviationContext(
   { recent, lastQuestion }: ConversationState,
   phrases: Phrase[],
-  history: SelectedResponse[],
 ): AbbreviationContext {
   // The conversation store keeps the latest question at the end of recent.
   const recentUtterances = recent.slice(-3).map(({ text }) => text);
@@ -21,8 +19,8 @@ export function abbreviationContext(
     if (recentUtterances.length > 3) recentUtterances.shift();
   }
   const topic = recentUtterances.join(" ");
-  const prior = relevantForPrompt(topic, history, 3);
-  const examples = relevantForPrompt(topic, [...phrases, ...prior], Infinity);
+  // This context may go to cloud AI. Keyboard history is used only by the local index.
+  const examples = relevantForPrompt(topic, phrases, Infinity);
   const unique = new Map<string, string>();
   for (const { text } of examples) {
     const key = normalize(text);

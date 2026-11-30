@@ -19,13 +19,24 @@ export function Memory() {
   const services = useServices();
   const { prefs } = usePage();
   const [, setParams] = useSearchParams();
-  const [memory, setMemory] = useState<ContextMemory | null>(() => contextMemoryFor(services).current());
+  const [memory, setMemory] = useState<ContextMemory | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    let mounted = true;
     const store = contextMemoryFor(services);
-    const off = store.onChange(setMemory);
-    void store.latest().then(setMemory, () => {});
-    return off;
-  }, [services]);
+    const off = store.onChange((next) => {
+      setMemory(next);
+      setUnavailable(false);
+    });
+    void store.latest().catch(() => {
+      if (mounted) setUnavailable(true);
+    });
+    return () => {
+      mounted = false;
+      off();
+    };
+  }, [services, attempt]);
 
   const sharing = prefs.privacyMode !== "private" && prefs.consent.cloudText && prefs.communicationProfile?.shareWithCloud === true;
   const open = (section: string) => setParams({ section }, { replace: true });
@@ -35,15 +46,25 @@ export function Memory() {
       actions={[
         { label: "Preferences and routines", run: () => open("Personalization") },
         { label: "Chosen reply history", run: () => open("History") },
+        ...(unavailable
+          ? [{
+              label: "Retry memory",
+              run: () => {
+                setUnavailable(false);
+                setAttempt((value) => value + 1);
+              },
+            }]
+          : []),
       ]}
     >
       <p>
-        Heard keeps two memories, both on this device. The <strong>full memory</strong> holds every reply
-        you chose and every note you confirmed. After each use it is compressed into a short{" "}
-        <strong>context memory</strong> that goes with every question, so on-device and cloud AI see the
-        same picture. For specific details, Heard also looks up the most relevant items by meaning.
+        Heard saves chosen replies and confirmed notes on this device as your{" "}
+        <strong>full memory</strong>. A short <strong>context memory</strong> helps suggest
+        replies.
       </p>
-      {!memory ? (
+      {unavailable ? (
+        <p role="status">Could not read memory. Select Retry memory to try again.</p>
+      ) : !memory ? (
         <p role="status">Building memory…</p>
       ) : (
         <>
@@ -67,11 +88,10 @@ export function Memory() {
             {prefs.historyEnabled ? "" : " · reply learning is off"}
           </p>
           <p>
-            Sent to on-device AI with each question.{" "}
+            Device-only reply suggestions can use this memory.{" "}
             {sharing
-              ? "Also sent to cloud AI, because you allowed personalization sharing."
-              : "Not sent to cloud AI unless you allow personalization sharing."}{" "}
-            Never stored in the cloud.
+              ? "Cloud and hybrid AI can use it because cloud text and personalization sharing are on."
+              : "Cloud and hybrid AI can use it only if you allow both cloud text and personalization sharing."}
           </p>
         </>
       )}

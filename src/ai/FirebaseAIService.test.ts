@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FirebaseApp } from "firebase/app";
 import { AIError, type Consent, type PrivacyMode } from "../contracts/ai";
 import type { AppEvent } from "../contracts/events";
@@ -23,6 +23,7 @@ const sdk = vi.hoisted(() => ({
 vi.mock("firebase/ai", () => ({
   getAI: vi.fn(() => ({ ai: true })),
   GoogleAIBackend: class {},
+  ThinkingLevel: { MEDIUM: "MEDIUM" },
   InferenceMode: {
     PREFER_ON_DEVICE: "prefer_on_device",
     ONLY_ON_DEVICE: "only_on_device",
@@ -95,9 +96,23 @@ function allRequests(models: MockModel[]) {
 beforeEach(() => {
   sdk.models.length = 0;
   sdk.respond = (params) => reply(VALID, sourceFor(params.mode));
+  vi.stubGlobal("LanguageModel", {
+    availability: vi.fn(async () => "available"),
+    create: vi.fn(),
+  });
 });
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("patient-confirmed personalization", () => {
+  it("keeps medium reasoning when the faster Flash-Lite model is configured", async () => {
+    const { ai } = setup("cloudEnhanced", { cloudText: true }, { cloudModel: "gemini-3.5-flash-lite" });
+    await ai.generateReplies(ctx);
+    expect(sdk.models[0]!.params.inCloudParams).toMatchObject({
+      model: "gemini-3.5-flash-lite",
+      generationConfig: { thinkingConfig: { thinkingLevel: "MEDIUM" } },
+    });
+  });
   const profile = {
     style: "brief" as const,
     shareWithCloud: false,
@@ -119,6 +134,7 @@ describe("patient-confirmed personalization", () => {
     const prompt = allRequests(sdk.models)[0] as string;
     expect(prompt.includes("I prefer tea without sugar.")).toBe(included);
     expect(prompt.includes("Reply style: brief")).toBe(included);
+    expect(prompt.includes("Tea sounds lovely.")).toBe(included);
     expect(prompt.includes("using its specific detail first")).toBe(included);
     expect(prompt).not.toContain("quiet music");
     expect(JSON.stringify(emitted)).not.toContain("sugar");
@@ -244,6 +260,9 @@ describe("FirebaseAIService text generation", () => {
     const params = sdk.models[0]!.params;
     expect(params.mode).toBe("prefer_on_device");
     expect(params.inCloudParams?.model).toBe("gemini-4-hydrogen");
+    expect(params.inCloudParams).toMatchObject({
+      generationConfig: { thinkingConfig: { thinkingLevel: "MEDIUM" } },
+    });
     expect(params.onDeviceParams).toMatchObject({
       createOptions: {
         expectedInputs: [{ type: "text", languages: ["en"] }],
@@ -266,6 +285,7 @@ describe("FirebaseAIService text generation", () => {
     const allowed = setup("cloudEnhanced", { cloudText: true }, { cloudModel: "custom-model" });
     const result = await allowed.ai.generateReplies(ctx);
     expect(sdk.models[0]!.params).toMatchObject({ mode: "only_in_cloud", inCloudParams: { model: "custom-model" } });
+    expect(sdk.models[0]!.params.inCloudParams).not.toHaveProperty("generationConfig.thinkingConfig");
     expect(result.inferenceSource).toBe("IN_CLOUD");
   });
 
@@ -424,14 +444,34 @@ describe("FirebaseAIService text generation", () => {
 
 describe("FirebaseAIService local model", () => {
   it("reports unavailable without the Prompt API", async () => {
+    vi.stubGlobal("LanguageModel", undefined);
     const { ai } = setup("private");
     await ai.refreshStatus();
     expect(ai.status).toBe("unavailable");
   });
 
+  it.each([
+    ["private", true, undefined],
+    ["smartHybrid", false, { availability: async () => "available" }],
+  ] as const)("fails closed for %s when the local provider is missing or incomplete", async (mode, cloudText, provider) => {
+    vi.stubGlobal("LanguageModel", provider);
+    const { ai } = setup(mode, { cloudText });
+    await expect(ai.generateReplies(ctx)).rejects.toMatchObject({ kind: "model-unavailable" });
+    await expect(ai.expandAbbreviation("TY", abbrCtx)).rejects.toMatchObject({ kind: "model-unavailable" });
+    await expect(ai.predictNextWords(ctx.question, "")).rejects.toMatchObject({ kind: "model-unavailable" });
+    expect(sdk.models).toHaveLength(0);
+  });
+
+  it("still permits consented cloud generation when the local provider is missing", async () => {
+    vi.stubGlobal("LanguageModel", undefined);
+    const { ai } = setup("smartHybrid", { cloudText: true });
+    sdk.respond = () => reply(VALID, "in_cloud");
+    await expect(ai.generateReplies(ctx)).resolves.toMatchObject({ inferenceSource: "IN_CLOUD" });
+  });
+
   it("initialises the on-device-only model with progress", async () => {
     const availability = vi.fn(async () => "available");
-    vi.stubGlobal("LanguageModel", { availability });
+    vi.stubGlobal("LanguageModel", { availability, create: vi.fn() });
     try {
       const { ai } = setup("private");
       const seen: string[] = [];

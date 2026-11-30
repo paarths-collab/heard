@@ -44,11 +44,7 @@ export function useKeyboardCandidates(
     () => buildKeyboardIndex(phrases, historyEnabled ? history : emptyHistory),
     [phrases, history, historyEnabled],
   );
-  const { eligible, state, predict } = useAbbreviation(
-    text,
-    phrases,
-    historyEnabled ? history : emptyHistory,
-  );
+  const { eligible, state, predict } = useAbbreviation(text, phrases);
   const candidates = useMemo<KeyboardCandidate[]>(() => {
     if (!eligible) return localCandidates(text, index);
     const saved = index.initials

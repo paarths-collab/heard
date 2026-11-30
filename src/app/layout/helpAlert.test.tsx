@@ -33,7 +33,9 @@ it("raises a family alert and speaks only when the help phrase is selected", asy
   expect(notice()).toHaveTextContent("Help alert sent to family.");
   expect(notice()).toHaveAttribute("data-help", "active");
 
-  await act(() => alerts.acknowledge());
+  let raisedAt: number | undefined;
+  alerts.watch((alert) => { raisedAt = alert?.raisedAt; })();
+  await act(() => alerts.acknowledge("owner", raisedAt!));
   expect(notice()).toHaveTextContent("Family saw your help alert.");
 });
 
@@ -58,6 +60,22 @@ it("tells the person when a help alert did not reach family, and retries on the 
   expect(raise).toHaveBeenCalledTimes(2);
   expect(screen.queryByText(/did not reach family/)).toBeNull();
   expect(notice()).toHaveTextContent("Help alert sent to family.");
+});
+
+it("keeps the current help status when an older request fails late", async () => {
+  const { alerts } = await renderScreen("/");
+  let rejectOlder!: (cause: Error) => void;
+  vi.spyOn(alerts, "raise").mockImplementationOnce(
+    () => new Promise<void>((_, reject) => { rejectOlder = reject; }),
+  );
+  fireEvent.click(homeButton("I need help."));
+  await act(async () => {});
+  fireEvent.click(homeButton("I need help."));
+  await act(async () => {});
+  expect(notice()).toHaveTextContent("Help alert sent to family.");
+  await act(async () => { rejectOlder(new Error("The first request failed")); });
+  expect(notice()).toHaveTextContent("Help alert sent to family.");
+  expect(screen.queryByText(/did not reach family/)).toBeNull();
 });
 
 it("marks an alert raised without a family connection as device-only", async () => {
@@ -88,7 +106,7 @@ it("offers I'm OK now while an alert is open, cancelling it and saying so", asyn
 });
 
 it("asks what help is needed after help, speaking only the chosen detail", async () => {
-  const { alerts, speech } = await renderScreen("/");
+  const { alerts, speech, selectedResponses } = await renderScreen("/");
   const raise = vi.spyOn(alerts, "raise");
   fireEvent.click(homeButton("I need help."));
   await act(async () => {});
@@ -98,8 +116,11 @@ it("asks what help is needed after help, speaking only the chosen detail", async
   fireEvent.click(screen.getByRole("button", { name: "I'm in pain." }));
   await act(async () => {});
   expect(speech.spoken).toEqual(["I need help.", "I'm in pain."]);
-  // The detail is said aloud only; it does not raise or change the shared alert.
+  // The detail does not change the shared alert or become learned history.
   expect(raise).toHaveBeenCalledTimes(1);
+  expect((await selectedResponses.topRelevant("", 10)).map(({ text }) => text)).toEqual([
+    "I need help.",
+  ]);
 
   fireEvent.click(screen.getByRole("button", { name: "Home" }));
   await act(async () => {});

@@ -117,8 +117,8 @@ const row = (name: string) => {
 };
 
 it.each([
-  [true, 19],
-  [false, 19],
+  [true, 21],
+  [false, 17],
 ] as const)(
   "types iwgtb by switch with compact=%s in %i typing selections",
   async (compact, typingSelections) => {
@@ -138,7 +138,7 @@ it.each([
     ] as const) {
       scan("Letters", "section");
       scan(group);
-      if (subset !== letter) scan(subset);
+      if (compact && subset !== letter) scan(subset);
       scan(letter);
     }
     expect(draft()).toHaveTextContent(/^iwgtb$/);
@@ -184,7 +184,7 @@ it("resolves q1 through switch scanning and learns only when Speak is confirmed"
   await act(async () => {});
   expect(speech.spoken).toEqual([phrase]);
   expect(await history.topRelevant("", 1)).toMatchObject([{ text: phrase }]);
-  expect(log).toEqual([{ type: "message-completed", selections: 14 }]);
+  expect(log).toEqual([{ type: "message-completed", selections: 15 }]);
 });
 
 it("shows four prediction slots, ranks local initials, pages results and completes a word in context", async () => {
@@ -241,7 +241,7 @@ it("preserves draft and selection count across both routes and supports Delete a
   click("Delete");
   click("Speak");
   await act(async () => {});
-  expect(log).toEqual([{ type: "message-completed", selections: 17 }]);
+  expect(log).toEqual([{ type: "message-completed", selections: 18 }]);
   click("Clear");
   expect(draft()).toHaveTextContent("Your message");
   showRow("Editing");
@@ -267,6 +267,12 @@ it("keeps gaze to four targets, handles Back at either letter depth and types si
   gaze("Predictions");
   gaze("Back");
   gaze("Letters");
+  gaze("Back");
+  gaze("Numbers");
+  gaze("More options");
+  gaze("Back");
+  expect(draft()).toHaveTextContent(/^Your message$/);
+  gaze("Letters");
   gaze("H–N");
   gaze("K–M");
   gaze("Back");
@@ -276,6 +282,7 @@ it("keeps gaze to four targets, handles Back at either letter depth and types si
   gaze("N");
   expect(draft()).toHaveTextContent(/^n$/);
   gaze("Numbers");
+  gaze("More options");
   gaze("6–8");
   gaze("Back");
   expect(draft()).toHaveTextContent(/^n$/);
@@ -326,7 +333,7 @@ it.each([true, false])(
       scan("Letters", "section");
       scan(group);
       scanAll();
-      for (const subset of subsets) {
+      for (const subset of compact ? subsets : []) {
         scan(subset);
         scanAll();
         scan("Back");
@@ -364,7 +371,7 @@ it("retains the draft and effort on speech failure and counts only new selection
   click("Speak");
   await act(async () => {});
   expect(log).toEqual([
-    { type: "message-completed", selections: 8 },
+    { type: "message-completed", selections: 7 },
     { type: "message-completed", selections: 1 },
   ]);
   expect(await history.topRelevant("", 5)).toEqual([]);
@@ -425,11 +432,11 @@ it("keeps selections made during playback for the next completed message", async
   click("B");
   expect(log).toEqual([]);
   await act(async () => finish());
-  expect(log).toEqual([{ type: "message-completed", selections: 7 }]);
+  expect(log).toEqual([{ type: "message-completed", selections: 6 }]);
   expect(await history.topRelevant("", 1)).toMatchObject([{ text: "a" }]);
   click("Speak");
   await act(async () => {});
-  expect(log.at(-1)).toEqual({ type: "message-completed", selections: 8 });
+  expect(log.at(-1)).toEqual({ type: "message-completed", selections: 7 });
   expect(await history.topRelevant("ab", 5)).toEqual(
     expect.arrayContaining([expect.objectContaining({ text: "ab" })]),
   );

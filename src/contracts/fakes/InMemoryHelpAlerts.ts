@@ -33,8 +33,10 @@ export class InMemoryHelpAlerts implements HelpAlertService {
     return this.watch(listener);
   }
 
-  async acknowledge(): Promise<void> {
-    if (this.alert?.status !== "active") return;
+  async acknowledge(_profileId: string, raisedAt: number): Promise<void> {
+    if (this.alert?.raisedAt !== raisedAt)
+      throw new Error("This help alert has changed.");
+    if (this.alert.status !== "active") return;
     this.set({ ...this.alert, status: "acknowledged", acknowledgedAt: Date.now() });
   }
 

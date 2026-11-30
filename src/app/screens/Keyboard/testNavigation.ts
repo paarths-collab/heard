@@ -25,6 +25,9 @@ export function keyboardNavigator(
     if (name === "Editing" || name === "Actions") activate("Message controls");
     activate(name);
   }
+  function reveal(name: string) {
+    if (!has(name) && has("More options")) activate("More options");
+  }
   function choose(name: string) {
     if (has(name)) {
       activate(name);
@@ -38,6 +41,7 @@ export function keyboardNavigator(
       const range = group[0] + "–" + group.at(-1);
       if (!screen.queryByRole("region", { name: range })) {
         row("Letters");
+        reveal(range);
         activate(range);
       }
       if (letter && !has(letter)) {
@@ -50,11 +54,18 @@ export function keyboardNavigator(
       return;
     }
     if (/^[0-9]$/.test(name)) {
-      main();
-      activate("Numbers");
+      row("Numbers");
       const subset = ["012", "345", "678", "9"].find((g) => g.includes(name))!;
-      activate(subset.length === 1 ? subset : subset[0] + "–" + subset.at(-1));
+      const range = subset.length === 1 ? subset : subset[0] + "–" + subset.at(-1);
+      reveal(range);
+      activate(range);
       if (has(name)) activate(name);
+      return;
+    }
+    if (/^[0-9]–[0-9]$/.test(name)) {
+      row("Numbers");
+      reveal(name);
+      activate(name);
       return;
     }
     if (["Space", "Delete", "Speak"].includes(name)) row("Editing");
@@ -66,7 +77,7 @@ export function keyboardNavigator(
       main();
     } else row("Predictions");
     if (!has(name) && has("More")) activate("More");
-    if (!has(name) && has("More options")) activate("More options");
+    reveal(name);
     activate(name);
   }
   return { choose, row, main };

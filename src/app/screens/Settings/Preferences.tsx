@@ -329,8 +329,8 @@ export function Layout() {
       }))}
     >
       <p>
-        Gaze always uses at most four targets, including Back. Choose which
-        other input methods use the same keyboard layout.
+        Gaze and small screens always use up to four targets, including Back.
+        On larger screens, turn this off to see a full letter group at once.
       </p>
     </Panel>
   );

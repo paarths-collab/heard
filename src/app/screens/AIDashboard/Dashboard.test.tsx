@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { items } from "../../../evaluation/fixture";
 import { readRuns } from "../../../evaluation/results";
 import { renderScreen } from "../../layout/testScreen";
@@ -21,6 +21,7 @@ vi.mock("../../../firebase/client", async (original) => ({
 vi.mock("firebase/ai", () => ({
   getAI: () => ({}),
   GoogleAIBackend: class {},
+  ThinkingLevel: { MEDIUM: "MEDIUM" },
   InferenceMode: {
     ONLY_ON_DEVICE: "only_on_device",
     ONLY_IN_CLOUD: "only_in_cloud",
@@ -46,8 +47,16 @@ async function choose(label: string) {
   });
 }
 
+beforeEach(() => {
+  vi.stubGlobal("LanguageModel", {
+    availability: async () => "available",
+    create: vi.fn(),
+  });
+});
+
 afterEach(() => {
   sdk.generate.mockReset();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 

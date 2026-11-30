@@ -68,16 +68,16 @@ describe("fixed-route fixture scoring", () => {
     );
     expect(run.rows.map((r) => r.latencyMs)).toEqual([20, 80]);
     expect(score(tea, run.rows[0]!).rank).toBe(4);
-    // "Yes, please." costs 9 letters x 4 + one space x 2.
-    // "I am cold." costs 7 letters x 4 + two spaces x 2. "iac" costs 12 + one pick.
+    // Compact spelling costs 43 for "Yes, please." and 35 for "I am cold.".
+    // "iac" costs 12 plus one suggestion pick.
     expect(summarize(run, tiny)).toEqual({
       replies: { hits: 1, total: 1 },
       abbreviations: { hits: 1, total: 1 },
       medianMs: 50,
       p95Ms: 80,
-      spelling: 70,
+      spelling: 78,
       best: 14,
-      saved: 56,
+      saved: 64,
       selectionsPerMessage: 7,
     });
   });

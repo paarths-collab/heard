@@ -16,7 +16,7 @@ const READ_LIMIT = 1000;
  */
 export class ContextMemoryStore {
   private memory: ContextMemory | null = null;
-  private generation = 0;
+  private building?: Promise<ContextMemory>;
   private readonly listeners = new Set<(memory: ContextMemory) => void>();
 
   constructor(private readonly deps: MemoryDeps) {
@@ -39,22 +39,26 @@ export class ContextMemoryStore {
   }
 
   /**
-   * Build from the full memory as it is now. A build that started earlier and
-   * finishes later never publishes over this one, so it cannot bring back data
-   * deleted in between.
+   * Build from the full memory as it is now. If a newer build has started,
+   * callers waiting for an older one also receive the newer snapshot.
    */
-  async latest(): Promise<ContextMemory> {
-    const generation = ++this.generation;
+  latest(): Promise<ContextMemory> {
+    const building: Promise<ContextMemory> = this.read().then((memory) => {
+      if (this.building && this.building !== building) return this.building;
+      this.memory = memory;
+      for (const listener of [...this.listeners]) listener(memory);
+      return memory;
+    });
+    this.building = building;
+    return building;
+  }
+
+  private async read(): Promise<ContextMemory> {
     const prefs = await this.deps.preferences.get();
     const selections = prefs.historyEnabled
       ? await this.deps.selectedResponses.topRelevant("", READ_LIMIT).catch(() => [])
       : [];
-    const memory = compressMemory(selections, communicationProfile(prefs.communicationProfile));
-    if (generation === this.generation) {
-      this.memory = memory;
-      for (const listener of [...this.listeners]) listener(memory);
-    }
-    return memory;
+    return compressMemory(selections, communicationProfile(prefs.communicationProfile));
   }
 
   /** Same as {@link latest}; kept for callers that ask for an explicit rebuild. */

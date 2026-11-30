@@ -3,8 +3,9 @@ import { isHelpPhrase, type Services, type SuggestionOrigin } from "../../contra
 import { playAttentionTone } from "../../communication/speech/attention";
 import { useServices } from "../services/ServicesProvider";
 
-// Home and Library are sibling routes. Keep their display with the provider's
-// playback session so it survives navigation without persisting any phrase text.
+type PlaybackOrigin = SuggestionOrigin | "keyboard";
+
+// Keep the latest completed message across communication routes for this session.
 function createPlayback({
   speech,
   events,
@@ -14,14 +15,15 @@ function createPlayback({
 }: Services) {
   let snapshot = {
     text: "",
-    origin: "saved-phrase" as SuggestionOrigin,
+    origin: "saved-phrase" as PlaybackOrigin,
     lastCompleted: "",
-    completedOrigin: "saved-phrase" as SuggestionOrigin,
+    completedOrigin: "saved-phrase" as PlaybackOrigin,
     error: "",
     historyNotice: "",
     helpNotice: "",
   };
   let request = 0;
+  let helpRequest = 0;
   const listeners = new Set<() => void>();
   function update(patch: Partial<typeof snapshot>) {
     snapshot = { ...snapshot, ...patch };
@@ -35,11 +37,17 @@ function createPlayback({
       update({ historyNotice: "Could not save phrase usage on this device." });
     }
   }
-  async function raiseHelp() {
+  async function changeHelp(action: "raise" | "resolve") {
+    const current = ++helpRequest;
+    update({ helpNotice: "" });
     try {
-      await alerts.raise();
-      update({ helpNotice: "" });
+      await alerts[action]();
     } catch (error) {
+      if (current !== helpRequest) return;
+      if (action === "resolve") {
+        update({ helpNotice: "Family may still see your help alert. Choose I'm OK now again." });
+        return;
+      }
       const signedOut = error instanceof Error && error.message.startsWith("Sign in");
       update({
         helpNotice: signedOut
@@ -48,17 +56,9 @@ function createPlayback({
       });
     }
   }
-  async function resolveHelp() {
-    try {
-      await alerts.resolve();
-      update({ helpNotice: "" });
-    } catch {
-      update({ helpNotice: "Family may still see your help alert. Choose I'm OK now again." });
-    }
-  }
   async function play(
     text: string,
-    origin: SuggestionOrigin,
+    origin: PlaybackOrigin,
     repeat: boolean,
     attention = false,
   ) {
@@ -66,13 +66,14 @@ function createPlayback({
     update({ text, origin, error: "", historyNotice: "" });
     try {
       if (attention) await playAttentionTone();
-      if (current !== request) return;
+      if (current !== request) return false;
       await speech.speak(text);
-      if (current !== request) return;
+      if (current !== request) return false;
       if (!repeat) {
         update({ lastCompleted: text, completedOrigin: origin });
-        events.emit({ type: "phrase-spoken", origin });
+        if (origin !== "keyboard") events.emit({ type: "phrase-spoken", origin });
       }
+      return true;
     } catch (error) {
       if (
         current === request &&
@@ -83,6 +84,7 @@ function createPlayback({
             error instanceof Error ? error.message : "Speech playback failed.",
         });
       }
+      return false;
     }
   }
   return {
@@ -101,12 +103,18 @@ function createPlayback({
       void remember(text, question);
       // Only a saved help phrase the person selected raises an alert, never an AI suggestion.
       const help = origin === "saved-phrase" && isHelpPhrase(text);
-      if (help) void raiseHelp();
+      if (help) void changeHelp("raise");
       void play(text, origin, false, help);
+    },
+    sayHelpDetail(text: string) {
+      void play(text, "saved-phrase", false);
+    },
+    speakTyped(text: string) {
+      return play(text, "keyboard", false);
     },
     /** The person said they are OK: cancel the alert for family and say so. */
     cancelHelp() {
-      void resolveHelp();
+      void changeHelp("resolve");
       this.select("I'm OK now.");
     },
     stop() {

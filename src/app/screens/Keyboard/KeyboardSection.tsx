@@ -16,6 +16,7 @@ interface Props {
   label: string;
   tiles: KeyTile[];
   method: InputMethod;
+  expanded: boolean;
   panel?: boolean;
   count(): void;
   back(): void;
@@ -26,6 +27,7 @@ export function KeyboardSection({
   label,
   tiles,
   method,
+  expanded,
   panel,
   count,
   back,
@@ -36,7 +38,7 @@ export function KeyboardSection({
   const [page, setPage] = useState(0);
   const content = tiles.filter((tile) => tile.label !== "Back");
   const returnTile = tiles.find((tile) => tile.label === "Back");
-  const paged = tiles.length > 4;
+  const paged = !expanded && tiles.length > 4;
   const size = returnTile ? 2 : 3;
   const pages = Math.ceil(content.length / size);
   const visible = paged
@@ -93,7 +95,11 @@ export function KeyboardSection({
           {method === "switch" && backFocused ? "Back" : ""}
         </span>
       </h2>
-      <div className={styles.keys} data-gaze={method === "gaze"}>
+      <div
+        className={styles.keys}
+        data-gaze={method === "gaze"}
+        data-expanded={expanded}
+      >
         {visible.map((tile, i) => (
           <SelectableTile
             key={i}

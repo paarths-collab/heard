@@ -97,6 +97,21 @@ it("reaches every phrase, page, category and Home through four-target gaze panel
   expect(speech.spoken).toEqual(["Daily phrase 4", "Daily phrase 6"]);
 });
 
+it("lets a helper return from Keyboard and Phrase Library while gaze remains active", async () => {
+  const { preferences, speech } = await renderScreen("/keyboard", { inputMethod: "gaze" });
+  const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  click("Letters");
+  click("Back");
+  click("Message controls");
+  click("Actions");
+  click("Phrases");
+  expect(screen.getByRole("heading", { level: 1, name: "Phrase Library" })).toBeVisible();
+  fireEvent.click(await screen.findByRole("button", { name: "Home" }));
+  expect(screen.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  expect((await preferences.get()).inputMethod).toBe("gaze");
+  expect(speech.spoken).toEqual([]);
+});
+
 it("can select a repository phrase when the browser reports offline", async () => {
   const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
   try {

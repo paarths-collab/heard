@@ -16,20 +16,10 @@ it("caps the conversation and personal examples, removes duplicates and excludes
       pinned: false,
     })),
   ).list();
-  const history = [
-    "Play music!",
-    "Music later.",
-    "Quiet music.",
-    "Skip music.",
-  ].map((text) => ({
-    text,
-    count: 1,
-    lastUsedAt: 0,
-  }));
-  expect(abbreviationContext(context, phrases, history)).toEqual({
+  expect(abbreviationContext(context, [...phrases, { ...phrases[0]!, text: "Play music!" }])).toEqual({
     language: "en",
     recentUtterances: ["Second", "Third", "Time for music?"],
-    phrases: ["Play music.", "More music.", "Music later.", "Quiet music."],
+    phrases: ["Play music.", "More music."],
   });
   expect(
     abbreviationContext(
@@ -41,7 +31,6 @@ it("caps the conversation and personal examples, removes duplicates and excludes
           text: `Music ${i}`,
         })),
       ],
-      history,
     ).phrases,
   ).toHaveLength(5);
 });

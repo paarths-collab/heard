@@ -153,6 +153,7 @@ export class ListeningSession {
   private segmenter: Segmenter | null = null;
   private capture: Capture | null = null;
   private transcription: AbortController | null = null;
+  private commandPauses = 0;
   private cleanups: (() => void)[] = [];
   /** Recent questions transcribed by Cloud audio, kept in memory only. */
   private readonly cloudHeard: string[] = [];
@@ -268,10 +269,10 @@ export class ListeningSession {
       }
     }, this.deps.sampleMs);
     const unsubscribe = this.services.speech.onSpeakingChange((speaking) =>
-      this.setSpeaking(speaking),
+      this.setPaused(speaking || this.commandPauses > 0),
     );
     this.cleanups = [() => clearInterval(sampler), unsubscribe];
-    if (this.services.speech.isSpeaking()) this.setSpeaking(true);
+    this.setPaused(this.services.speech.isSpeaking() || this.commandPauses > 0);
   }
 
   /** End the session: release the microphone, drop audio, clear the conversation. */
@@ -298,6 +299,7 @@ export class ListeningSession {
 
   private releaseCapture() {
     this.generation++;
+    this.commandPauses = 0;
     clearTimeout(this.readyDeadline);
     this.cleanups.forEach((cleanup) => cleanup());
     this.cleanups = [];
@@ -310,11 +312,25 @@ export class ListeningSession {
     this.segmenter = null;
   }
 
-  private setSpeaking(speaking: boolean): void {
+  /** Pause capture for a helper command while retaining the question and deadline. */
+  pauseForCommand(): () => void {
+    const generation = this.generation;
+    this.commandPauses++;
+    this.setPaused(true);
+    let released = false;
+    return () => {
+      if (released || generation !== this.generation) return;
+      released = true;
+      this.commandPauses--;
+      this.setPaused(this.services.speech.isSpeaking() || this.commandPauses > 0);
+    };
+  }
+
+  private setPaused(paused: boolean): void {
     const segmenter = this.segmenter;
-    if (!segmenter) return;
-    this.set({ paused: speaking });
-    if (speaking) {
+    if (!segmenter || this.state.paused === paused) return;
+    this.set({ paused });
+    if (paused) {
       this.capture?.cancel();
       this.capture = null;
       clearTimeout(this.readyDeadline);

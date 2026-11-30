@@ -69,6 +69,8 @@ it("shows the same fragment link in the QR and anchor, counts down and cancels t
   expect(stub.create).toHaveBeenCalledWith({}, "owner");
   const url = location.origin + "/pair#owner." + invite.token;
   expect(screen.getByRole("link")).toHaveAttribute("href", url);
+  // Settings projects the anchor into a tile, so the URL itself must be readable.
+  expect(screen.getByText(url)).toBeVisible();
   expect(stub.qr).toHaveBeenCalledWith(url, expect.anything());
   expect(
     screen.getByRole("img", { name: "Caregiver pairing link" }),

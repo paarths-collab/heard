@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
-import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { Auth } from "firebase/auth";
 import {
   assertFails,
   assertSucceeds,
@@ -16,6 +17,7 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import { claimInvite, createInvite } from "../../src/firebase/pairing/invites";
+import { FirestoreHelpAlerts } from "../../src/firebase/alerts";
 
 const owner = "owner";
 const caregiver = "caregiver";
@@ -99,5 +101,29 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)("help alert rules", () => 
     await assertFails(resolve(memberDb));
     await assertSucceeds(resolve(ownerDb));
     await assertSucceeds(raise(ownerDb));
+  });
+
+  it("acknowledges only the alert version the caregiver saw", async () => {
+    const link = await createInvite(ownerDb, owner);
+    await claimInvite(memberDb, link, caregiver);
+    const member = new FirestoreHelpAlerts(memberDb, {
+      currentUser: { uid: caregiver },
+    } as Auth);
+    const ownerAlerts = new FirestoreHelpAlerts(ownerDb, {
+      currentUser: { uid: owner },
+    } as Auth);
+
+    await ownerAlerts.raise();
+    const first = await getDocFromServer(alertRef(memberDb));
+    await ownerAlerts.raise();
+    const second = await getDocFromServer(alertRef(memberDb));
+    await expect(member.acknowledge(owner, first.get("raisedAt").toMillis()))
+      .rejects.toThrow("This help alert has changed.");
+    expect((await getDocFromServer(alertRef(ownerDb))).get("status")).toBe("active");
+    const raisedAt = second.get("raisedAt").toMillis();
+    await member.acknowledge(owner, raisedAt);
+    expect((await getDocFromServer(alertRef(ownerDb))).get("status")).toBe("acknowledged");
+    await ownerAlerts.resolve();
+    await expect(member.acknowledge(owner, raisedAt)).rejects.toThrow("This help alert has changed.");
   });
 });

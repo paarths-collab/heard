@@ -82,6 +82,7 @@ export class MeaningIndex {
     items: readonly T[],
     n: number,
   ): Promise<T[]> {
+    if (!items.length || n <= 0) return [];
     const byKeyword = relevantForPrompt(question, items, n);
     if (!this.embedder || byKeyword.length >= n || !question.trim()) return byKeyword;
     try {
@@ -108,10 +109,9 @@ export class MeaningIndex {
   }
 }
 
-// Tests never download a model: they inject an embedder or use keyword matching.
-let shared = new MeaningIndex(
-  process.env.NODE_ENV === "test" ? null : new TransformersEmbedder(),
-);
+// Keyword matching only: all AI inference in the app goes through Firebase AI
+// Logic, so the local Transformers.js embedder is not loaded. Tests inject one.
+let shared = new MeaningIndex(null);
 
 /** The app-wide index. */
 export function meaningIndex(): MeaningIndex {

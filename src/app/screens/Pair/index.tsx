@@ -16,10 +16,14 @@ const sectionId = "pair";
 function Claim({
   invite,
   uid,
+  account,
+  signOut,
   openedAt,
 }: {
   invite: PairingLink;
   uid: string;
+  account: string;
+  signOut: PairAuth["signOut"];
   openedAt: number;
 }) {
   const navigate = useNavigate();
@@ -34,6 +38,8 @@ function Claim({
     | "retry"
   >("ready");
   const [expired, setExpired] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const [switchFailed, setSwitchFailed] = useState(false);
   useEffect(() => {
     // Even a freshly created link will have expired ten minutes after it was opened.
     const timer = setTimeout(
@@ -83,6 +89,18 @@ function Claim({
     }
   }
 
+  async function changeAccount() {
+    setSwitching(true);
+    setSwitchFailed(false);
+    try {
+      await signOut();
+    } catch {
+      setSwitchFailed(true);
+    } finally {
+      setSwitching(false);
+    }
+  }
+
   if (status === "success" || status === "used" || status === "member")
     return (
       <>
@@ -121,22 +139,31 @@ function Claim({
       </p>
     );
   return (
-    <>
+    <div data-unsaved="true">
+      <p>Signed in as {account}.</p>
       <p role="status">
         {status === "waiting"
           ? "Waiting for pairing confirmation…"
           : status === "retry"
             ? "Pairing was interrupted. Check your connection and try again."
-            : "Accept the invitation to manage approved phrases for this profile."}
+            : "Accept to manage this person's saved phrases and see their help alerts on the Caregiver page."}
       </p>
       <SelectableTile
         sectionId={sectionId}
         id="pair-accept"
         label="Accept invitation"
-        disabled={status === "waiting"}
+        disabled={status === "waiting" || switching}
         onActivate={() => void claim()}
       />
-    </>
+      <SelectableTile
+        sectionId={sectionId}
+        id="pair-switch"
+        label="Use another Google account"
+        disabled={status === "waiting" || switching}
+        onActivate={() => void changeAccount()}
+      />
+      {switchFailed && <p role="alert">Could not sign out. Try again.</p>}
+    </div>
   );
 }
 
@@ -156,10 +183,10 @@ function Authenticate({ auth, owner }: { auth: PairAuth; owner: boolean }) {
     }
   }
   return (
-    <>
+    <div data-unsaved="true">
       <p>
         {owner
-          ? "You’re signed in as the profile owner. Use your caregiver’s Google account to pair."
+          ? "You’re signed in as the profile owner. Open the invitation on your caregiver’s device, or sign out here to switch accounts."
           : "Sign in with your Google account to accept this invitation."}
       </p>
       {error && (
@@ -174,12 +201,13 @@ function Authenticate({ auth, owner }: { auth: PairAuth; owner: boolean }) {
         disabled={busy}
         onActivate={() => void signIn()}
       />
-    </>
+    </div>
   );
 }
 
 function PairInvitation({ fragment }: { fragment: string }) {
   const auth = useAuth();
+  const navigate = useNavigate();
   useSection({ id: sectionId, label: "Pair" });
   const invite = parsePairingFragment(fragment);
   const [openedAt] = useState(Date.now);
@@ -215,8 +243,16 @@ function PairInvitation({ fragment }: { fragment: string }) {
           invite={invite}
           openedAt={openedAt}
           uid={auth.user.uid}
+          account={auth.user.email || auth.user.displayName || "your Google account"}
+          signOut={auth.signOut}
         />
       )}
+      <SelectableTile
+        sectionId={sectionId}
+        id="pair-home"
+        label="Back to Home"
+        onActivate={() => navigate("/")}
+      />
     </section>
   );
 }

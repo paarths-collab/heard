@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { DEFAULT_PREFERENCES } from "../../../contracts";
 import { renderScreen } from "../../layout/testScreen";
 import { useServices } from "../../services/ServicesProvider";
@@ -23,6 +23,22 @@ vi.mock("../../../firebase", async (original) => ({
     };
   },
 }));
+
+beforeEach(() => {
+  auth.signedIn = false;
+  auth.login.mockClear();
+});
+
+it("returns to the guest board from setup through a registered gaze target", async () => {
+  const { gazeAt, preferences } = await renderScreen("/setup?step=Privacy", {
+    inputMethod: "gaze",
+  });
+  expect(screen.getByRole("heading", { name: "Google account" })).toBeVisible();
+  gazeAt("Continue as guest");
+  expect(screen.getByRole("region", { name: "Essentials" })).toBeVisible();
+  expect((await preferences.get()).profileId).toBeNull();
+  expect(auth.login).not.toHaveBeenCalled();
+});
 
 it("requires sign-in for a fresh device, skips each optional step, and speaks a selected essential", async () => {
   const { preferences, ai, speech, phrases } = await renderScreen(

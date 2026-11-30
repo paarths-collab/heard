@@ -6,6 +6,7 @@ import {
   GoogleAIBackend,
   InferenceMode,
   Schema,
+  ThinkingLevel,
   type AI,
   type EnhancedGenerateContentResponse,
   type GenerativeModel,
@@ -94,6 +95,18 @@ const LOCAL_STATUSES: readonly LocalModelStatus[] = [
   "downloading",
   "available",
 ];
+
+function localLanguageModel() {
+  const model = (globalThis as {
+    LanguageModel?: {
+      availability(options?: object): Promise<string>;
+      create(options?: object): Promise<unknown>;
+    };
+  }).LanguageModel;
+  return typeof model?.availability === "function" && typeof model.create === "function"
+    ? model
+    : undefined;
+}
 
 function onDeviceParams(): OnDeviceParams {
   return {
@@ -216,9 +229,7 @@ export class FirebaseAIService implements AIService {
 
   /** Re-reads the Chrome Prompt API availability. Makes no network request. */
   async refreshStatus(): Promise<LocalModelStatus> {
-    const api = (
-      globalThis as { LanguageModel?: { availability(o?: object): Promise<string> } }
-    ).LanguageModel;
+    const api = localLanguageModel();
     let next: LocalModelStatus = "unavailable";
     if (api) {
       try {
@@ -273,7 +284,9 @@ export class FirebaseAIService implements AIService {
         replyPrompt(ctx.question, {
           userName,
           recentUtterances: ctx.recentUtterances.slice(-3),
-          personal,
+          personal: mode === InferenceMode.ONLY_ON_DEVICE || prefs.communicationProfile?.shareWithCloud === true
+            ? personal
+            : phrases,
           profile: profileForPrompt(ctx.question, prefs, mode, byMeaning),
           timeOfDay: timeOfDay(new Date()),
           memory: memoryForPrompt(ctx.memory, prefs, mode),
@@ -393,6 +406,10 @@ export class FirebaseAIService implements AIService {
 
   private async textModel(mode: InferenceMode): Promise<GenerativeModel> {
     const ai = await this.getAIInstance();
+    // Without the Prompt API the SDK can omit its local adapter and take a
+    // cloud path. Refuse device-only requests before constructing that model.
+    if (mode === InferenceMode.ONLY_ON_DEVICE && !localLanguageModel())
+      throw new AIError("model-unavailable", "The browser's on-device model is unavailable.");
     let model = this.textModels.get(mode);
     if (!model) {
       const params: HybridParams = { mode, onDeviceParams: onDeviceParams() };
@@ -401,6 +418,11 @@ export class FirebaseAIService implements AIService {
         params.inCloudParams = {
           model: this.cloudModel,
           generationConfig: {
+            // Preserve the requested MEDIUM reasoning on the supported text
+            // models. Unknown overrides retain their provider defaults.
+            ...(["gemini-4-hydrogen", "gemini-3.5-flash-lite"].includes(this.cloudModel)
+              ? { thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM } }
+              : {}),
             responseMimeType: "application/json",
             responseSchema: Schema.object({
               properties: { suggestions: Schema.array({ items: Schema.string() }) },

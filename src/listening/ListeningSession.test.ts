@@ -439,3 +439,21 @@ it("primes each local conversation capture before speech and reprimes after a re
   expect(captures[2]!.finished).toBe(true);
   session.stop();
 });
+
+it("preserves the question and original deadline while a helper command pauses capture", async () => {
+  const { session, services } = setup({ listeningSessionMinutes: 1 });
+  await session.start("auto");
+  await advance(3000);
+  services.conversation.addUtterance("Would you like tea?", true);
+  const question = services.conversation.getState().lastQuestion;
+  const resume = session.pauseForCommand();
+  expect(session.getState().paused).toBe(true);
+  await services.speech.speak("A selected phrase");
+  expect(session.getState().paused).toBe(true);
+  await advance(10000);
+  resume();
+  expect(services.conversation.getState().lastQuestion).toBe(question);
+  expect(session.getState().paused).toBe(false);
+  await advance(47000);
+  expect(session.active).toBe(false);
+});

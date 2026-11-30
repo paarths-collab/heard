@@ -60,13 +60,11 @@ describe("abbreviation validation", () => {
   });
 });
 
-it("counts row selection for each A2 character, including singleton shortcuts and spaces", () => {
-  expect(selectionsToSpell(" Ab G N 9.")).toBe(4 * 2 + 3 * 3 + 2 * 4);
-  expect(selectionsToSpell("Q10")).toBe(12);
-  expect(selectionsToSpell("abcdefghijklmnopqrstuvwxyz")).toBe(24 * 4 + 2 * 3);
-  expect(selectionsToSpell("I want to go to bed.")).toBe(
-    12 * 4 + 2 * 3 + 5 * 2,
-  );
+it("counts compact keyboard choices, including pages, singleton shortcuts and spaces", () => {
+  expect(selectionsToSpell(" Ab G N 9.")).toBe(29);
+  expect(selectionsToSpell("Q10")).toBe(11);
+  expect(selectionsToSpell("abcdefghijklmnopqrstuvwxyz")).toBe(114);
+  expect(selectionsToSpell("I want to go to bed.")).toBe(76);
   expect(selectionsToSpell("")).toBe(0);
   expect(selectionsToSpell("…!")).toBe(0);
 });

@@ -147,7 +147,7 @@ it("Predict merges with immediate local matches and pages four at a time without
   expect(expand.mock.calls[0]?.[1]).toEqual({
     language: "en",
     recentUtterances: ["Would you like some music?"],
-    phrases: ["Play music.", "Play piano."],
+    phrases: ["Play music."],
   });
   await act(async () => {});
   expect(
@@ -181,6 +181,33 @@ it("Predict merges with immediate local matches and pages four at a time without
   press("Speak");
   await act(async () => {});
   expect(speech.spoken).toEqual(["I wait."]);
+});
+
+it("releases Predict for a retry when expansion stalls and ignores a late result", async () => {
+  const { expand } = await setup();
+  const late = Promise.withResolvers<AIResult>();
+  expand.mockReturnValueOnce(late.promise);
+  type("ty");
+  await advance(800);
+  await advance(30_000);
+  expect(expand.mock.calls[0]?.[2]?.aborted).toBe(true);
+  expect(screen.getByText(/Prediction took too long/)).toBeVisible();
+  expand.mockResolvedValueOnce({
+    inferenceSource: "ON_DEVICE",
+    suggestions: ["Thank you."],
+    latencyMs: 8,
+  });
+  press("Predict");
+  await act(async () => {
+    late.resolve({
+      inferenceSource: "ON_DEVICE",
+      suggestions: ["Tomorrow, yes."],
+      latencyMs: 30_100,
+    });
+  });
+  const predictions = row();
+  expect(predictions.getByRole("button", { name: "Thank you. · Device AI" })).toBeVisible();
+  expect(predictions.queryByText("Tomorrow, yes.")).toBeNull();
 });
 
 it("offers manual spelling and retry after no valid output and skips AI for words after spaces and codes", async () => {

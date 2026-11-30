@@ -20,9 +20,11 @@ export default function Setup() {
   const index =
     user && user.uid === prefs.profileId ? Math.max(0, requested) : 0;
   const step = setupSteps[index]!;
+  const account = step === "Account";
   const last = index === setupSteps.length - 1;
+  const home = () => navigate("/?panel=essentials", { replace: true });
   function next() {
-    if (last) navigate("/", { replace: true });
+    if (last) home();
     else setParams({ step: setupSteps[index + 1]! }, { replace: true });
   }
   return (
@@ -31,8 +33,14 @@ export default function Setup() {
       title="Setup"
       eyebrow={`Step ${index + 1} of ${setupSteps.length}`}
       prefs={prefs}
-      advance={{ label: last ? "Finish setup" : "Continue", run: next }}
-      leave={{ label: "Skip", run: next }}
+      advance={
+        account ? undefined : { label: last ? "Finish setup" : "Continue", run: next }
+      }
+      leave={
+        account
+          ? { label: user ? "Home" : "Continue as guest", run: home }
+          : { label: "Skip", run: next }
+      }
     >
       <Topic topic={step} setup next={next} />
     </Page>

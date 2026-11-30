@@ -12,6 +12,9 @@
   align-items: center;
   min-height: var(--tile-min);
   color: var(--color-text);
+}
+
+.linkText {
   overflow-wrap: anywhere;
   user-select: all;
 }

@@ -173,7 +173,7 @@ export function GetToKnowMe({
           Preferences and routines to add another.
         </p>
       )}
-      <p>Everything stays on this device for this account. You can forget any note later.</p>
+      <p>Your notes are saved on this device. You can review them, forget them or change sharing in Settings.</p>
     </Panel>
   );
 }

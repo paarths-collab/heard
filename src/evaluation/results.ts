@@ -23,7 +23,7 @@ const runSchema = z.object({
 export type SavedRuns = Partial<Record<Route, Run>>;
 
 function key(route: Route) {
-  return `evaluation.v1.testset-${fixtureVersion}.${route}`;
+  return `evaluation.v2.fixture-only.testset-${fixtureVersion}.${route}`;
 }
 
 interface ResultsDB extends DBSchema {

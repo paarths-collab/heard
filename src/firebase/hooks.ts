@@ -110,9 +110,14 @@ export function usePhrases(repo?: PhraseRepo) {
     () =>
       source.subscribe(
         (phrases) => setState({ source, phrases, error: null }),
-        (error) => setState({ source, phrases: [], error }),
+        (error) =>
+          setState((previous) => ({
+            source,
+            phrases: !repo && previous?.source === source ? previous.phrases : [],
+            error,
+          })),
       ),
-    [source],
+    [repo, source],
   );
   const current = state?.source === source ? state : undefined;
   return {

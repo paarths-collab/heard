@@ -145,16 +145,21 @@ export class BrowserSpeechService implements SpeechService {
       ]);
       request.signal.throwIfAborted();
       const voiceId = options.voiceId ?? prefs.voiceId;
+      const localVoice = voices.find((item) => item.localService);
+      const offline = navigator.onLine === false;
+      const requireLocal = probe || offline || prefs.privacyMode === "private";
       let voice =
         voiceId == null
-          ? voices.find((item) => item.localService)
+          ? localVoice
           : voices.find((item) => item.voiceURI === voiceId);
-      if (!probe && navigator.onLine === false && !voice?.localService) {
-        voice = voices.find((item) => item.localService);
+      // An old saved preference can be missing or can point to an online voice
+      // after a mode change. Keep ordinary phrase playback available locally.
+      if (!probe && (options.voiceId == null || offline) && (!voice || (requireLocal && !voice.localService))) {
+        voice = localVoice ?? voice;
       }
       if (!voice)
         throw new Error("The requested English voice is unavailable.");
-      if (!voice.localService && (probe || prefs.privacyMode === "private")) {
+      if (!voice.localService && requireLocal) {
         throw new Error("A local speech voice is required.");
       }
 

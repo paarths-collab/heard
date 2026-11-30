@@ -159,4 +159,7 @@ body:has(.keyboard[data-frame="true"]) main { padding: 8px; }
   .keyboard[data-frame="true"] { padding:16px 20px;box-sizing:border-box;gap:12px;max-width:72rem; }
   .keyboard[data-frame="true"] h1 {font-size:1.6rem;}
   .keyboard[data-frame="true"] .keys {max-height:450px;}
+  .keyboard[data-frame="true"] .keys[data-expanded="true"] {
+    grid-template-columns: repeat(4, minmax(120px, 1fr));
+  }
 }

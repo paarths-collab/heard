@@ -206,10 +206,7 @@ it("rejects synthesis errors without recording a completed phrase", async () => 
 
 it("uses the saved voice, protects private text, and applies bounded settings", async () => {
   const { speech, preferences } = setup();
-  await preferences.update({ voiceId: remote.voiceURI });
-  await expect(speech.speak("Private.")).rejects.toThrow("local speech voice");
-  expect(synth.speak).not.toHaveBeenCalled();
-  await preferences.update({ privacyMode: "cloudEnhanced" });
+  await preferences.update({ voiceId: remote.voiceURI, privacyMode: "cloudEnhanced" });
   const options: PlaybackOptions = { rate: 2, pitch: 3, volume: 0 };
   const pending = speech.speak("Hello.", options);
   const current = await utterance();
@@ -221,6 +218,15 @@ it("uses the saved voice, protects private text, and applies bounded settings", 
   });
   current.onend?.();
   await pending;
+  await preferences.update({ privacyMode: "private" });
+  const privatePlayback = speech.speak("Private.");
+  const privateVoice = await utterance(1);
+  expect(privateVoice.voice).toBe(local);
+  privateVoice.onend?.();
+  await privatePlayback;
+  await expect(speech.speak("Private.", { voiceId: remote.voiceURI })).rejects.toThrow(
+    "local speech voice",
+  );
   await expect(speech.speak("Test.", { voiceId: "missing" })).rejects.toThrow(
     "unavailable",
   );

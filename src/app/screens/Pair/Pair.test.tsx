@@ -17,7 +17,7 @@ const stub = vi.hoisted(() => ({
 }));
 vi.mock("../../../firebase", () => ({
   useAuth: () => ({
-    user: stub.uid ? { uid: stub.uid } : null,
+    user: stub.uid ? { uid: stub.uid, email: stub.uid + "@example.test" } : null,
     signIn: stub.signIn,
     signOut: stub.signOut,
   }),
@@ -100,10 +100,36 @@ it("identifies the owner and permits switching accounts before claiming", async 
   expect(stub.claim).not.toHaveBeenCalled();
 });
 
+it("lets a caregiver switch from the wrong account before accepting", async () => {
+  stub.uid = "wrong-account";
+  const refresh = await openLink();
+  expect(screen.getByText("Signed in as wrong-account@example.test.")).toBeVisible();
+  await act(async () =>
+    fireEvent.click(screen.getByRole("button", { name: "Use another Google account" })),
+  );
+  expect(stub.signOut).toHaveBeenCalledOnce();
+  expect(stub.claim).not.toHaveBeenCalled();
+  stub.uid = null;
+  refresh();
+  expect(screen.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
+  stub.uid = "caregiver";
+  refresh();
+  await act(async () =>
+    fireEvent.click(screen.getByRole("button", { name: "Accept invitation" })),
+  );
+  expect(stub.claim).toHaveBeenCalledExactlyOnceWith(
+    {},
+    { profileId: "owner", token },
+    "caregiver",
+  );
+});
+
 it("scrubs malformed invitations and explains how to recover", async () => {
   await openLink("#malformed");
   expect(location.hash).toBe("");
   expect(screen.getByText(/Invalid invitation/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Back to Home" }));
+  expect(location.pathname).toBe("/");
 });
 
 it("reports expiry after the maximum possible lifetime on the open page", async () => {

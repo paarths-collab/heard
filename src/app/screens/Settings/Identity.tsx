@@ -22,7 +22,6 @@ export function Account({ setup, next }: { setup?: boolean; next(): void }) {
       title="Google account"
       busy={op.busy || loading}
       notice={op.notice}
-      hideNavigation={setup}
       actions={[
         {
           label: ready

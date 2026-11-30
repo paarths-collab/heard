@@ -27,8 +27,8 @@ export interface HelpAlertService {
     listener: (alert: HelpAlert | null) => void,
     onError?: (error: Error) => void,
   ): () => void;
-  /** Tell the communicator someone is responding. */
-  acknowledge(profileId: string): Promise<void>;
+  /** Tell the communicator someone is responding to the displayed alert. */
+  acknowledge(profileId: string, raisedAt: number): Promise<void>;
   /** The communicator cancels their own alert, for example after a mistaken selection. */
   resolve(): Promise<void>;
 }

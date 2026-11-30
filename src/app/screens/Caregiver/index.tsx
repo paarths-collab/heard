@@ -97,19 +97,21 @@ function Profiles({ uid }: { uid: string }) {
       {removed && <p role="alert">{removedMessage}</p>}
       <HelpAlerts profileIds={members.active} />
       {members.active.length ? (
-        <ProfilePicker
-          ids={members.active}
-          selected={active ? selected : ""}
-          choose={setSelected}
-        />
+        <>
+          <p>Keep this page open to receive help alerts.</p>
+          <ProfilePicker
+            ids={members.active}
+            selected={active ? selected : ""}
+            choose={setSelected}
+          />
+        </>
       ) : (
         <p>
-          {!removed &&
-            "No paired profiles. If you previously managed a profile, its owner may have removed your access. "}
-          To pair, ask the profile owner to select{" "}
-          <strong>Add caregiver</strong> on the Communicator device. Scan the QR
-          code or open the invitation link and accept it with this Google
-          account.
+          {!removed && "No paired profiles. "}
+          Ask the person you help to open{" "}
+          <strong>Settings → Caregivers → Add caregiver</strong> on their
+          device. Scan the QR code or open the invitation link on this device,
+          then accept it with this Google account.
         </p>
       )}
       {active && <PhraseManager key={selected} profileId={selected} />}
@@ -149,7 +151,11 @@ export default function Caregiver() {
         <Profiles key={auth.user.uid} uid={auth.user.uid} />
       ) : (
         <>
-          <p>Sign in with the Google account you use to manage phrases.</p>
+          <p>
+            Open your caregiver invitation to pair, or sign in with the Google
+            account that accepted it. You can manage saved phrases and see
+            help alerts while this page is open.
+          </p>
           <Button
             className={styles.primary}
             onClick={() => void signIn()}

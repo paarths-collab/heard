@@ -23,14 +23,17 @@ class KeyboardSession {
     this.update({ text, status: "" });
   }
 
-  async speak({ speech, events, selectedResponses }: Services, learn: boolean, question?: string) {
+  async speak(
+    { events, selectedResponses }: Services,
+    play: (text: string) => Promise<boolean>,
+    learn: boolean,
+    question?: string,
+  ) {
     const text = this.state.text.trim();
     if (!text || this.state.speaking) return;
     const selections = this.selections;
     this.update({ speaking: true, status: "Speaking…" });
-    try {
-      await speech.speak(text);
-    } catch {
+    if (!(await play(text))) {
       this.update({
         speaking: false,
         status: "Speech unavailable. Select Speak to retry.",

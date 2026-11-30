@@ -28,7 +28,7 @@ function InviteLink({ url }: { url: string }) {
       href={url}
       onClick={(event) => event.preventDefault()}
     >
-      {url}
+      Open pairing link
     </a>
   );
 }
@@ -112,7 +112,7 @@ function OwnerInvite({ uid }: { uid: string }) {
     ? Math.max(0, Math.ceil((invite.expiresAt - now) / 1000))
     : 0;
   return (
-    <section>
+    <section data-unsaved={busy || remaining > 0}>
       <h2>Add caregiver</h2>
       <p role="status">{message}</p>
       {invite && remaining > 0 ? (
@@ -131,6 +131,7 @@ function OwnerInvite({ uid }: { uid: string }) {
               />
             )}
           </div>
+          <p className={styles.linkText}>{url}</p>
           <InviteLink url={url} />
           <p role="timer">
             Link expires in {Math.floor(remaining / 60)}:

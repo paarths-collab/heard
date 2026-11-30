@@ -12,17 +12,62 @@ function minutesAgo(at: number, now: number) {
   return minutes === 0 ? "just now" : minutes === 1 ? "1 minute ago" : `${minutes} minutes ago`;
 }
 
+function AlertResponse({
+  name,
+  raisedAt,
+  now,
+  acknowledge,
+}: {
+  name: string;
+  raisedAt: number;
+  now: number;
+  acknowledge: () => Promise<void>;
+}) {
+  const [failed, setFailed] = useState(false);
+  const [sending, setSending] = useState(false);
+
+  async function respond() {
+    setSending(true);
+    setFailed(false);
+    try {
+      await acknowledge();
+    } catch {
+      setFailed(true);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className={styles.helpAlert} role="alert">
+      <p className={styles.helpTitle}>{name} needs help</p>
+      <p>Asked {minutesAgo(raisedAt, now)} on their communication board.</p>
+      <Button
+        className={styles.helpButton}
+        onClick={() => void respond()}
+        disabled={sending}
+      >
+        I&apos;m on my way
+      </Button>
+      {failed && <p>Could not send your reply. Check your connection and try again.</p>}
+    </div>
+  );
+}
+
 function ProfileAlert({ profileId }: { profileId: string }) {
   const { alerts } = useServices();
   const [name, setName] = useState("Your family member");
-  const [failed, setFailed] = useState(false);
-  const [sending, setSending] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [failedAttempt, setFailedAttempt] = useState<number>();
   const announced = useRef<number | null>(null);
 
   const watch = useCallback(
     (listener: (alert: HelpAlert | null) => void) =>
-      alerts.watchProfile(profileId, listener, () => listener(null)),
-    [alerts, profileId],
+      alerts.watchProfile(profileId, listener, () => {
+        listener(null);
+        setFailedAttempt(attempt);
+      }),
+    [alerts, attempt, profileId],
   );
   const { alert, now } = useRecentHelpAlert(watch);
   useEffect(() => {
@@ -44,18 +89,14 @@ function ProfileAlert({ profileId }: { profileId: string }) {
     void playAttentionTone();
   }, [alert]);
 
+  if (failedAttempt === attempt)
+    return (
+      <div role="status">
+        <p>Could not check help alerts for {name}.</p>
+        <Button onClick={() => setAttempt(attempt + 1)}>Retry help alerts</Button>
+      </div>
+    );
   if (!alert) return null;
-  async function respond() {
-    setSending(true);
-    setFailed(false);
-    try {
-      await alerts.acknowledge(profileId);
-    } catch {
-      setFailed(true);
-    } finally {
-      setSending(false);
-    }
-  }
   if (alert.status === "acknowledged")
     return (
       <p className={styles.helpDone} role="status">
@@ -63,18 +104,13 @@ function ProfileAlert({ profileId }: { profileId: string }) {
       </p>
     );
   return (
-    <div className={styles.helpAlert} role="alert">
-      <p className={styles.helpTitle}>{name} needs help</p>
-      <p>Asked {minutesAgo(alert.raisedAt, now)} on their communication board.</p>
-      <Button
-        className={styles.helpButton}
-        onClick={() => void respond()}
-        disabled={sending}
-      >
-        I&apos;m on my way
-      </Button>
-      {failed && <p>Could not send your reply. Check your connection and try again.</p>}
-    </div>
+    <AlertResponse
+      key={alert.raisedAt}
+      name={name}
+      raisedAt={alert.raisedAt}
+      now={now}
+      acknowledge={() => alerts.acknowledge(profileId, alert.raisedAt)}
+    />
   );
 }
 

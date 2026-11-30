@@ -22,6 +22,6 @@ it("shows the context memory and the size of the full memory, without speaking",
   expect(await screen.findByText("Often chooses: “Tea, no sugar.” (2 times)")).toBeVisible();
   expect(screen.getByText("Routine: I enjoy quiet music in the evening.")).toBeVisible();
   expect(screen.getByText(/1 chosen reply · 1 confirmed note/)).toBeVisible();
-  expect(screen.getByText(/Not sent to cloud AI unless you allow personalization sharing/)).toBeVisible();
+  expect(screen.getByText(/Cloud and hybrid AI can use it only if you allow both cloud text and personalization sharing/)).toBeVisible();
   expect(speech.spoken).toEqual([]);
 });

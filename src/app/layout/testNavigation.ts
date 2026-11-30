@@ -12,8 +12,6 @@ export function homeButton(label: string) {
   if (button(label)) return button(label)!;
   click("More");
   if (button(label)) return button(label)!;
-  if (!button("Controls") && !button("Conversation")) click("More options");
-  if (button(label)) return button(label)!;
   const speech = [
     "Stop",
     "Repeat last",
@@ -21,7 +19,10 @@ export function homeButton(label: string) {
     "Phrase Library",
     "Settings",
   ];
-  click(speech.includes(label) ? "Controls" : "Conversation");
+  const section = speech.includes(label) ? "Controls" : "Conversation";
+  if (!button(section)) click("More options");
+  if (button(label)) return button(label)!;
+  click(section);
   if (button(label)) return button(label)!;
   if (["Stop", "Repeat last"].includes(label)) click("Speech controls");
   else if (

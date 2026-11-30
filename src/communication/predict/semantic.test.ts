@@ -18,6 +18,14 @@ const fake = (): Embedder & { embed: ReturnType<typeof vi.fn> } => ({
   embed: vi.fn(async (texts: readonly string[]) => texts.map(vector)),
 });
 
+it("does not start embedding or model loading when there are no candidates", async () => {
+  const embedder = fake();
+  const index = new MeaningIndex(embedder);
+  expect(await index.relevant("Would you like tea?", [], 3)).toEqual([]);
+  expect(await index.relevant("Would you like tea?", ["Tea, please."], 0)).toEqual([]);
+  expect(embedder.embed).not.toHaveBeenCalled();
+});
+
 it("adds items related in meaning after keyword matches, up to the limit", async () => {
   const index = new MeaningIndex(fake());
   const items = ["Tea, no sugar.", "A warm blanket, please.", "Quiet music.", "Thank you."];

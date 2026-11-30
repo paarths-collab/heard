@@ -1,5 +1,8 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
+import type { HelpAlertService } from "../../../contracts";
+import { PointerDwellAdapter } from "../../../accessibility/pointer/PointerDwellAdapter";
 import {
   InMemoryHelpAlerts,
   InMemoryPhraseRepo,
@@ -142,6 +145,35 @@ it("creates q5, warns about the fifth pin, and edits or clears its code", async 
     pinned: false,
   });
   expect(screen.queryByText(/first four pinned/)).toBeNull();
+});
+
+it("lets native Pinned clicks and Space change the form without confirming a dwell selection", async () => {
+  const { selection } = await open();
+  click("Add phrase");
+  field("Phrase text", "Please open the window.");
+  field(code, "q5");
+  const pointer = new PointerDwellAdapter();
+  await pointer.start(selection);
+  try {
+    const pinned = screen.getByRole("checkbox", { name: "Pinned" });
+    pinned.focus();
+    const idle = selection.getState();
+    fireEvent.click(pinned);
+    expect(pinned).toBeChecked();
+    expect(selection.getState()).toBe(idle);
+
+    const user = userEvent.setup();
+    await user.keyboard("[Space]");
+    expect(pinned).not.toBeChecked();
+    expect(selection.getState()).toBe(idle);
+    await user.keyboard("[Space]");
+    expect(pinned).toBeChecked();
+
+    await act(async () => click("Save phrase"));
+    expect(repo.list().find((phrase) => phrase.code === "q5")?.pinned).toBe(true);
+  } finally {
+    act(() => pointer.stop());
+  }
 });
 
 it("rejects malformed codes, visible duplicates and concurrently claimed codes", async () => {
@@ -289,4 +321,39 @@ it("shows a help alert from a managed profile and lets the caregiver respond", a
   await act(async () => {});
   expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.getByText("Profile owner's help alert was answered.")).toBeVisible();
+});
+
+it("keeps a newer help alert actionable while the older response fails", async () => {
+  const alerts = new InMemoryHelpAlerts();
+  const watch = vi.spyOn(alerts, "watchProfile");
+  let rejectOlder!: (cause: Error) => void;
+  const acknowledge = vi.spyOn(alerts, "acknowledge").mockImplementationOnce(
+    () => new Promise<void>((_, reject) => { rejectOlder = reject; }),
+  );
+  await open(alerts);
+  const onAlert = watch.mock.calls[0]![1];
+  const raisedAt = Date.now();
+  act(() => onAlert({ status: "active", raisedAt: raisedAt - 1000, pending: false }));
+  click("I'm on my way");
+  expect(acknowledge).toHaveBeenCalledWith("owner", raisedAt - 1000);
+  expect(screen.getByRole("button", { name: "I'm on my way" })).toBeDisabled();
+
+  act(() => onAlert({ status: "active", raisedAt, pending: false }));
+  expect(screen.getByRole("button", { name: "I'm on my way" })).toBeEnabled();
+  await act(async () => { rejectOlder(new Error("The alert changed")); });
+  expect(screen.queryByText(/Could not send your reply/)).toBeNull();
+});
+
+it("shows a recoverable state when watching help alerts fails", async () => {
+  const alerts = new InMemoryHelpAlerts();
+  const service: HelpAlertService = alerts;
+  const watch = vi.spyOn(service, "watchProfile");
+  await open(alerts);
+  act(() => watch.mock.calls[0]![2]?.(new Error("Disconnected")));
+  expect(screen.getByText("Could not check help alerts for Profile owner.")).toBeVisible();
+  click("Retry help alerts");
+  expect(watch).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText(/Could not check help alerts/)).toBeNull();
+  await act(() => alerts.raise());
+  expect(screen.getByText("Profile owner needs help")).toBeVisible();
 });

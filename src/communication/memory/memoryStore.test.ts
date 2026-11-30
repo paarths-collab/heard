@@ -1,4 +1,5 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+import type { SelectedResponse } from "../../contracts";
 import {
   InMemoryPreferencesRepo,
   InMemorySelectedResponsesRepo,
@@ -59,12 +60,16 @@ it("never returns a deleted reply after history is cleared, even with an earlier
   const { deps, store } = setup();
   await deps.selectedResponses.record("Tea, no sugar.", "tea");
   await deps.selectedResponses.record("Tea, no sugar.", "tea");
-  deps.events.emit({ type: "phrase-spoken", origin: "saved-phrase" }); // starts a build
-  expect((await store.latest()).favourites).toHaveLength(1);
-  await deps.selectedResponses.clear(); // a path the store does not observe
-  const slow = store.latest(); // an earlier build...
-  const fresh = await store.latest(); // ...superseded by the next request
-  await slow;
+  const previous = await deps.selectedResponses.topRelevant("", 1);
+  const delayedRead = Promise.withResolvers<SelectedResponse[]>();
+  const lookup = vi.spyOn(deps.selectedResponses, "topRelevant").mockReturnValueOnce(delayedRead.promise);
+  const slow = store.latest();
+  await Promise.resolve();
+  expect(lookup).toHaveBeenCalledTimes(1);
+  await deps.selectedResponses.clear();
+  const fresh = await store.latest();
+  delayedRead.resolve(previous);
+  expect(await slow).toBe(fresh);
   expect(fresh.favourites).toEqual([]);
   expect(store.current()?.favourites).toEqual([]);
 });

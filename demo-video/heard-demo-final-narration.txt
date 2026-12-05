@@ -1,0 +1,33 @@
+When someone cannot speak, even a simple family conversation can become difficult. Heard helps them choose what they want to say.
+
+A family member speaks naturally nearby. With listening switched on and their voice reaching the microphone, Heard offers short replies. The person chooses through an accessible control, and their device speaks.
+
+Here's a sample question: "Would you like some tea?" Yes and No appear immediately, without AI. Gemini Nano inside Chrome adds replies that fit the question. The person chooses — and only then does Heard speak.
+
+HEARD: “Yes, please, that sounds lovely.”
+
+Everyday messages are available as large tiles, with pictures and shortcut codes, so familiar needs don't require spelling.
+
+Family can manage frequent phrases from their phone. On the person's device, they can help prepare preferences for accessible confirmation. Heard also remembers replies the person actually selects. Notes and history can be reviewed or deleted; sharing them with cloud AI needs separate permission.
+
+Heard offers pointer dwell, switch scanning, calibrated head control and experimental webcam gaze. Webcam tracking runs locally in the browser.
+
+The Arduino switch-box design has Select, Next and Help buttons. Help requires a one-second hold.
+
+HEARD: “Water, please.”
+
+Here, its firmware runs in a browser emulator — no physical board or USB cable needed.
+
+A selected help message can alert paired family.
+
+HEARD: “I need help.”
+
+With the caregiver page open and connected, they can acknowledge it. "I'm OK now" clears the alert.
+
+Reply generation runs through Firebase AI Logic. Private mode uses the on-device model, which can work offline once downloaded. Cloud Enhanced uses cloud Gemini with permission. Smart Hybrid prefers the device, with cloud backup. App Check protects cloud AI access.
+
+For a different message, the person can spell it or enter initials and choose an AI expansion. They remain in control of what is spoken.
+
+Once cached, essential phrases and manual spelling work offline, without AI. Devices without a local model can use consented cloud AI.
+
+Heard. Your words, your choice, your voice.

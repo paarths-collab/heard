@@ -292,6 +292,15 @@ export default function HardwareLab() {
         <section className={styles.panel} aria-labelledby="usb-title">
           <h2 id="usb-title">Physical Arduino</h2>
           <p>Connect a USB switch to use it for switch scanning across Heard.</p>
+          <figure className={styles.wiring}>
+            <img
+              src="/firmware/wiring.svg"
+              width={1060}
+              height={720}
+              alt="Wiring: green SELECT button to pin 2, blue NEXT button to pin 3, red HELP button to pin 4. Each button's other leg goes to GND. No resistors are needed."
+            />
+            <figcaption>How the switch box is wired. Only the green button is required.</figcaption>
+          </figure>
           <p role="status">
             {realBoard || status.error ? switchStatusText(status) : "No physical Arduino connected."}
           </p>

@@ -1,0 +1,123 @@
+1
+00:00:00,000 --> 00:00:04,542
+When someone cannot speak, even a simple family conversation can become difficult.
+
+2
+00:00:04,562 --> 00:00:07,403
+Heard helps them choose what they want to say.
+
+3
+00:00:07,423 --> 00:00:09,781
+A family member speaks naturally nearby.
+
+4
+00:00:09,801 --> 00:00:15,428
+With listening switched on and their voice reaching the microphone, Heard offers short replies.
+
+5
+00:00:15,448 --> 00:00:19,847
+The person chooses through an accessible control, and their device speaks.
+
+6
+00:00:21,503 --> 00:00:28,483
+Here's a sample question: "Would you like some tea?" Yes and No appear immediately, without AI.
+
+7
+00:00:28,503 --> 00:00:32,978
+Gemini Nano inside Chrome adds replies that fit the question.
+
+8
+00:00:32,998 --> 00:00:36,830
+The person chooses — and only then does Heard speak.
+
+9
+00:00:39,426 --> 00:00:42,427
+HEARD: “Yes, please, that sounds lovely.”
+
+10
+00:00:44,019 --> 00:00:51,351
+Everyday messages are available as large tiles, with pictures and shortcut codes, so familiar needs don't require spelling.
+
+11
+00:00:52,984 --> 00:00:56,083
+Family can manage frequent phrases from their phone.
+
+12
+00:00:56,103 --> 00:01:01,241
+On the person's device, they can help prepare preferences for accessible confirmation.
+
+13
+00:01:01,261 --> 00:01:04,660
+Heard also remembers replies the person actually selects.
+
+14
+00:01:04,680 --> 00:01:10,617
+Notes and history can be reviewed or deleted; sharing them with cloud AI needs separate permission.
+
+15
+00:01:12,135 --> 00:01:18,614
+Heard offers pointer dwell, switch scanning, calibrated head control and experimental webcam gaze.
+
+16
+00:01:18,634 --> 00:01:22,045
+Webcam tracking runs locally in the browser.
+
+17
+00:01:22,065 --> 00:01:29,045
+The Arduino switch-box design has Select, Next and Help buttons. Help requires a one-second hold.
+
+18
+00:01:30,305 --> 00:01:31,902
+HEARD: “Water, please.”
+
+19
+00:01:31,922 --> 00:01:38,263
+Here, its firmware runs in a browser emulator — no physical board or USB cable needed.
+
+20
+00:01:39,572 --> 00:01:42,746
+A selected help message can alert paired family.
+
+21
+00:01:42,766 --> 00:01:44,056
+HEARD: “I need help.”
+
+22
+00:01:44,076 --> 00:01:50,623
+With the caregiver page open and connected, they can acknowledge it. "I'm OK now" clears the alert.
+
+23
+00:01:52,235 --> 00:01:55,527
+Reply generation runs through Firebase AI Logic.
+
+24
+00:01:55,547 --> 00:02:00,910
+Private mode uses the on-device model, which can work offline once downloaded.
+
+25
+00:02:00,930 --> 00:02:07,880
+Cloud Enhanced uses cloud Gemini with permission. Smart Hybrid prefers the device, with cloud backup.
+
+26
+00:02:07,900 --> 00:02:10,315
+App Check protects cloud AI access.
+
+27
+00:02:12,217 --> 00:02:17,711
+For a different message, the person can spell it or enter initials and choose an AI expansion.
+
+28
+00:02:17,731 --> 00:02:20,135
+They remain in control of what is spoken.
+
+29
+00:02:31,042 --> 00:02:36,624
+Once cached, essential phrases and manual spelling work offline, without AI.
+
+30
+00:02:36,644 --> 00:02:41,084
+Devices without a local model can use consented cloud AI.
+
+31
+00:02:41,104 --> 00:02:44,220
+Heard. Your words, your choice, your voice.

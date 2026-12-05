@@ -151,6 +151,21 @@
   margin: 0 0 var(--space-1);
   font-size: 1.1rem;
 }
+.wiring {
+  margin: var(--space-1) 0;
+}
+.wiring img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+}
+.wiring figcaption {
+  margin-top: 0.35rem;
+  font-size: 0.95rem;
+  color: var(--color-muted);
+}
 .panel p {
   margin: 0.25rem 0;
 }

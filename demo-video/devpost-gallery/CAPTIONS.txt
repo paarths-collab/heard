@@ -1,0 +1,10 @@
+Upload PNG files in numbered order.
+
+01 — Heard: Your words, your choice, your voice.
+02 — Three-button switch-box design. Wiring illustration, not a photograph of assembled hardware.
+03 — On-device AI replies to a labelled sample question; the person chooses what to say.
+04 — Personal preferences saved on the device after accessible confirmation.
+05 — Arduino firmware running in the browser emulator, with switch controls and wiring diagram.
+06 — Private, Smart Hybrid and Cloud Enhanced privacy modes.
+
+Images 03–06 are frames from the final demo, preserving its captions and original 16:9 framing.
